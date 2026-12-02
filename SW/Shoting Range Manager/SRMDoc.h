@@ -6,7 +6,7 @@
 #include "Tournament.h"
 #include "Player.h"
 #include "SeriesType.h"
-#include "TargetHW.h"
+//#include "TargetHW.h"
 
 class CSRMDoc : public CDocument
 {

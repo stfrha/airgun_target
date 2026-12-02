@@ -236,14 +236,14 @@ int CShot::CalcShotPath(int pathIndex, double deltaTime, CTargetPoint mlpos, CTa
 	
 	// Rotational transformation:
 	CTargetPoint	p;
-	for (index = 0 ; index < nx ; index++) {
+	for (int index = 0 ; index < nx ; index++) {
 		p = path[index];
 		path[index].m_x = p.m_x*cos(alpha)+p.m_y*sin(alpha);
 		path[index].m_y = -p.m_x*sin(alpha)+p.m_y*cos(alpha);
 	}
 
 	// Coordinates moving:
-	for (index = 0 ; index < nx ; index++) {
+	for (int index = 0 ; index < nx ; index++) {
 		path[index] = path[index] + mlpos;
 	}
 
@@ -406,37 +406,37 @@ void	CShot::CalcDiagonals(double deltaTime, int diagonalSlopeIndex, CTargetPoint
 }
 
 
-void	CShot::DrawShot(CDC* dc, CViewStpDlg* viewSetup)
+void	CShot::DrawShot(CDC* dc/*, CViewStpDlg* viewSetup*/)
 {
 	if (!m_shotValid) return;
 
-	if (viewSetup->m_drawPaths) {
+	if (/*viewSetup->m_drawPaths*/ true) {
 		DrawPath(dc, m_topPath, (COLORREF) 0x0000ff);
 		DrawPath(dc, m_rightPath, (COLORREF) 0xff0000);
 		DrawPath(dc, m_bottomPath, (COLORREF) 0x00ff00);
 		DrawPath(dc, m_leftPath, (COLORREF) 0xff00ff);
 	}
 
-	if (viewSetup->m_drawDiagonals) {
+	if (/*viewSetup->m_drawDiagonals*/ true ) {
 		DrawShotLine(dc, m_posSlopeDiagLeft, m_posSlopeDiagRight, (COLORREF) 0xcccccc, (COLORREF) 0xcccccc);
 		DrawShotLine(dc, m_negSlopeDiagLeft, m_negSlopeDiagRight, (COLORREF) 0xcccccc, (COLORREF) 0xcccccc);
 	}
 
-	if ((m_hitPointValid) && (viewSetup->m_drawInterconnects)) {
+	if ((m_hitPointValid) && (/*viewSetup->m_drawInterconnects*/ true)) {
 		DrawShotLine(dc, m_hitPoint, m_avgTargetPoint, (COLORREF) 0x00ff00, (COLORREF) 0x00ff00);
 	}
 
-	if (viewSetup->m_drawIntersections) {
+	if (/*viewSetup->m_drawIntersections*/ true) {
 		DrawShotRing(dc, m_intSectTopRight, (COLORREF) 0x00ffff, (COLORREF) 0xcccccc);
 		DrawShotRing(dc, m_intSectTopLeft, (COLORREF) 0x00ffff, (COLORREF) 0xcccccc);
 		DrawShotRing(dc, m_intSectBottomRight, (COLORREF) 0x00ffff, (COLORREF) 0xcccccc);
 		DrawShotRing(dc, m_intSectBottomLeft, (COLORREF) 0x00ffff, (COLORREF) 0xcccccc);
 	}
-	if (viewSetup->m_drawCalcHitPoints) {
+	if (/*viewSetup->m_drawCalcHitPoints*/ true) {
 		DrawShotRing(dc, m_avgTargetPoint, (COLORREF) 0x0000ff, (COLORREF) 0x00ff00);
 	}
 
-	if ((m_hitPointValid) && (viewSetup->m_drawActualHitPoints)) {
+	if ((m_hitPointValid) && (/*viewSetup->m_drawActualHitPoints)*/ true)) {
 		DrawShotRing(dc, m_hitPoint, (COLORREF) 0xff0000, (COLORREF) 0xff0000);
 	}
 }
@@ -542,15 +542,15 @@ CString	CShot::GetShotInfo( void )
 		h_top[0]/100, h_right[0]/100, h_bottom[0]/100,h_left[0]/100,
 		h_top[1]/100, h_right[1]/100, h_bottom[1]/100,h_left[1]/100,
 		m_hitPoint.Distance(CTargetPoint(h_top[0], h_top[0]))/100, m_hitPoint.Distance(CTargetPoint(-h_top[0],h_top[0]))/100,
-		abs(m_hitPoint.Distance(CTargetPoint(h_top[0], h_top[0])) - m_hitPoint.Distance(CTargetPoint(-h_top[0],h_top[0])))/100,
-		abs((m_ult - m_urt) * ACN_SONIC_SPEED / 10.0)/100	);
+		fabs(m_hitPoint.Distance(CTargetPoint(h_top[0], h_top[0])) - m_hitPoint.Distance(CTargetPoint(-h_top[0],h_top[0])))/100,
+		fabs((m_ult - m_urt) * ACN_SONIC_SPEED / 10.0)/100	);
 
 	return msg;
 }
 
 void	CShot::CalcMicHeight(double deltaTime, CTargetPoint xy, double* h, int micPair)
 {
-	double m = abs(deltaTime * ACN_SONIC_SPEED / 10.0); // [0.01mm]
+	double m = fabs(deltaTime * ACN_SONIC_SPEED / 10.0); // [0.01mm]
 
 	double x, y;
 
@@ -634,7 +634,7 @@ double CShot::LeastDeltaDistance(double time1, double time2)
 // Calculate the least delta distance (absolut value thereof) that corresponds to the two times.
 // time1 and time2 is in microseconds. Returned distance will be in 0.01 mm
 {
-	return abs((time1 - time2) * ACN_SONIC_SPEED  / 10.0);		// [0.01mm]
+	return fabs((time1 - time2) * ACN_SONIC_SPEED  / 10.0);		// [0.01mm]
 }
 
 double CShot::MicDistance(int pathIndex)

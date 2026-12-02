@@ -13,17 +13,17 @@ IMPLEMENT_SERIAL(CScoreRing, CObject, VERSIONABLE_SCHEMA | 1)
 
 void	CScoreRing::Serialize(CArchive &ar)
 {
-	if (ar.IsStoring) {
-		ar << m_diameter;
-		ar << m_color;
-		ar << m_score;
-		ar << m_penalty;
-	} else {
-		ar >> m_diameter;
-		ar >> m_color;
-		ar >> m_score;
-		ar >> m_penalty;
-	}
+	//if (ar.IsStoring) {
+	//	ar << m_diameter;
+	//	ar << m_color;
+	//	ar << m_score;
+	//	ar << m_penalty;
+	//} else {
+	//	ar >> m_diameter;
+	//	ar >> m_color;
+	//	ar >> m_score;
+	//	ar >> m_penalty;
+	//}
 }
 
 

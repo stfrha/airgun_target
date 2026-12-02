@@ -82,5 +82,5 @@ void CSRMDoc::Dump(CDumpContext& dc) const
 
 void CSRMDoc::OnDebugScoreringdialog()
 {
-	m_scoreRingDlg.DoModal()
+	m_scoreRingDlg.DoModal();
 }

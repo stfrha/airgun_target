@@ -8,3 +8,7 @@ CEventSeries::CEventSeries(void)
 CEventSeries::~CEventSeries(void)
 {
 }
+
+void	CEventSeries::Serialize(CArchive& ar)
+{
+}

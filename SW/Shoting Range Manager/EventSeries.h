@@ -13,6 +13,6 @@ public:
 
 protected:
 	CTypedPtrList<CObList, CPlayerSeries*>	m_series; // One for each player of this series
-	CSeriesType*		m_seriesType;
+	//CSeriesType*		m_seriesType;
 
 };

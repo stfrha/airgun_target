@@ -6,7 +6,7 @@
 #include "Target.h"
 
 #include "resource.h" /// Varför behövs denna här! Snälla hjälp mig!!!!
-#include "ViewStpDlg.h"
+// #include "ViewStpDlg.h"
 
 // Shot info definition
 #define	SID_TOP				0x01
@@ -34,7 +34,7 @@ public:
 	void			UpdateHitPoint(CTargetPoint hitPoint);
 	void			UpdateTargetReference(CTargetHW* docTarget) {m_docTarget = docTarget; }
 	double			CalcShot( void );
-	void			DrawShot(CDC* dc, CViewStpDlg* viewSetup);	
+	void			DrawShot(CDC* dc/*, CViewStpDlg* viewSetup*/);
 
 
 	CString			GetName( void ) {return m_name;}

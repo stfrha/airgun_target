@@ -297,7 +297,7 @@ void	CAirgunTargetView::CalcImpactPath(double dd, CTargetPoint* path)
 
 	for (i=0 ; i<ACN_NUMOF_PATH_PNTS ; i++) {
 		path[i].m_x = (pow(startX, 2)+pow(ACN_SL,2)-pow(startX-dd, 2))/2.0/ACN_SL;
-		path[i].m_y = sqrt(abs(pow(startX, 2)-pow(path[i].m_x, 2)));
+		path[i].m_y = sqrt(fabs(pow(startX, 2)-pow(path[i].m_x, 2)));
 		startX += ACN_PATH_PNTS_DELTA;
 	}
 }
