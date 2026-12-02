@@ -66,7 +66,6 @@ architecture rtl of AIRGUN_TARGET_TOP is
 -------------------------------------------------------------------------------
   signal CLK_40 : std_logic;
   signal dh1_b : std_logic;
-  signal clk_40_ub : std_logic;
 
    -- ADC clock generation
    signal adc_clk_counter : unsigned(6 downto 0);
@@ -91,31 +90,7 @@ architecture rtl of AIRGUN_TARGET_TOP is
       I : in  std_logic
       );
   end component;
-
-  component DCM
-    port(
-      DSSEN    : in  std_logic := 'X';
-      STATUS   : out std_logic_vector(7 downto 0);
-      PSDONE   : out std_logic;
-      PSCLK    : in  std_logic := 'X';
-      PSEN     : in  std_logic := 'X';
-      PSINCDEC : in  std_logic := 'X';
-      RST      : in  std_logic := 'X';
-      CLKFB    : in  std_logic := 'X';
-      CLKIN    : in  std_logic := 'X';
-      LOCKED   : out std_logic;
-      CLKFX180 : out std_logic;
-      CLKFX    : out std_logic;
-      CLK2X    : out std_logic;
-      CLK2X180 : out std_logic;
-      CLK270   : out std_logic;
-      CLKDV    : out std_logic;
-      CLK180   : out std_logic;
-      CLK90    : out std_logic;
-      CLK0     : out std_logic
-      );
-  end component;
-  
+ 
   begin
   
       
@@ -127,32 +102,8 @@ architecture rtl of AIRGUN_TARGET_TOP is
   XCMP71 : BUFG
     port map(
       O => CLK_40,
-      I => clk_40_ub); 
+      I => dh1_b); 
      
-
-  XCMP72 : DCM
-    port map(
-      DSSEN    => open,
-      STATUS   => open,
-      PSDONE   => open,
-      PSCLK    => open,
-      PSEN     => open,
-      PSINCDEC => open,
-      RST      => FRESET_N,
-      CLKFB    => CLK_40,
-      CLKIN    => dh1_b,
-      LOCKED   => open,
-      CLKFX180 => open,
-      CLKFX    => open,
-      CLK2X    => open,
-      CLK2X180 => open,
-      CLK270   => open,
-      CLKDV    => open,
-      CLK180   => open,
-      CLK90    => open,
-      CLK0     => clk_40_ub);
-      
-      
 
 ---------------------------------------------------------------------------
 -- Airgun target instansiation
