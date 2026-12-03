@@ -149,8 +149,21 @@ def save_frame(fr, base, plot=True):
     ax.legend()
     ax.set_title(base)
     fig.tight_layout()
-    fig.savefig(base + ".png", dpi=90)
-    plt.close(fig)
+    try:
+        fig.savefig(base + ".png", dpi=90)
+    except OSError as e:                       # e.g. the PNG is open in a viewer (Windows)
+        print(f"   warning: could not write {base}.png ({e}); CSV is saved")
+    finally:
+        plt.close(fig)
+
+
+def next_index(prefix, start):
+    """First capture number >= start whose CSV doesn't exist yet (never overwrite)."""
+    import os
+    k = start
+    while os.path.exists(f"{prefix}_{k:03d}.csv"):
+        k += 1
+    return k
 
 
 def main():
@@ -186,13 +199,15 @@ def main():
         print("Status:", tgt.status())
         return
 
-    for k in range(1, args.count + 1):
+    k = 0
+    for n in range(1, args.count + 1):
+        k = next_index(args.prefix, k + 1)
         if args.force:
             tgt.force()
-            print(f"[{k}/{args.count}] forced capture ...")
+            print(f"[{n}/{args.count}] forced capture ...")
         else:
             tgt.arm()
-            print(f"[{k}/{args.count}] armed, waiting for a trigger ... (Ctrl+C to stop)")
+            print(f"[{n}/{args.count}] armed, waiting for a trigger ... (Ctrl+C to stop)")
         fr = tgt.read_frame()
         base = f"{args.prefix}_{k:03d}"
         save_frame(fr, base, plot=not args.no_plot)
