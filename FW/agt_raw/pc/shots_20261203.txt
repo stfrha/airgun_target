@@ -1,0 +1,9 @@
+# Bean punctures through grid paper, 2026-12-03. Format: <csv> <x cm> <y cm>
+# Run from FW/agt_raw/pc:  python ../../../python/agt_solve.py --list shots_20261203.txt
+test_002.csv  5.5  -0.4
+test_004.csv  1.5   3.5    # no puncture in the window (trigger on the launcher)
+test_005.csv -2.0   3.8
+test_006.csv -5.35  2.2
+test_007.csv -6.2  -5.8    # puncture late in the window, UR outside it
+test_008.csv  5.0  -5.7    # no puncture in the window (trigger on the launcher)
+test_009.csv  2.6  -3.7
