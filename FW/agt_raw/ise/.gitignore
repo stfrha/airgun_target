@@ -1,0 +1,8 @@
+# ISE 10.1 project folder: keep only the project and programming setup
+*
+!.gitignore
+!*.ise
+!*.ipf
+!*.ut
+!agt_raw_top.bit
+!*.mcs
