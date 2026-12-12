@@ -22,6 +22,8 @@ Files: <prefix>_001.csv  (columns: time_s, CH1_V, CH2_V)
        <prefix>_001.png  (screenshot)
 
 Needs: pip install pyvisa   +  NI-VISA (or Rigol UltraSigma, which installs it)
+Mac:   brew install libusb; pip install pyvisa pyvisa-py pyusb   (pyvisa-py backend, '@py')
+       pyvisa-py over USB needs small read requests; the script uses 256 B automatically.
 """
 import argparse
 import sys
@@ -29,6 +31,9 @@ import time
 import warnings
 
 import pyvisa
+
+POINTS_PER_READ = 100000
+IO_CHUNK = 1024 * 1024
 
 # NI-VISA warns about a missing optional config file; harmless.
 warnings.filterwarnings("ignore", category=pyvisa.errors.VisaIOWarning)
@@ -39,7 +44,8 @@ def find_scope(rm):
         if "USB" in res:
             try:
                 inst = rm.open_resource(res)
-                inst.timeout = 10000
+                inst.chunk_size = IO_CHUNK      # bytes per USB read request
+                inst.timeout = 10000            # ms
                 idn = inst.query("*IDN?").strip()
                 if "RIGOL" in idn.upper():
                     return inst, idn
@@ -47,6 +53,24 @@ def find_scope(rm):
             except pyvisa.VisaIOError:
                 pass
     sys.exit("No Rigol scope found. Is NI-VISA installed and the USB cable connected?")
+
+
+def recover(scope):
+    """Get the USB-TMC link back in step after a failed read."""
+    try:
+        scope.clear()            # not supported by pyvisa-py over USB
+    except Exception:
+        pass
+    time.sleep(0.5)
+    try:                                 # drain anything left over from the broken transfer
+        old = scope.timeout
+        scope.timeout = 300
+        while True:
+            scope.read_raw()
+    except Exception:
+        pass
+    finally:
+        scope.timeout = old
 
 
 def screenshot(scope, filename):
@@ -70,13 +94,24 @@ def read_channel(scope, ch):
     yinc, yorig, yref = float(pre[7]), float(pre[8]), float(pre[9])
 
     raw = bytearray()
-    chunk = 250000                       # max points per read in BYTE mode
+    chunk = POINTS_PER_READ              # points per :WAV:DATA? (max 250000 in BYTE mode)
     start = 1
     while start <= points:
         stop = min(start + chunk - 1, points)
         scope.write(f":WAV:STAR {start}")
         scope.write(f":WAV:STOP {stop}")
-        raw += scope.query_binary_values(":WAV:DATA?", datatype="B", container=bytes)
+        try:
+            block = scope.query_binary_values(":WAV:DATA?", datatype="B", container=bytes)
+        except Exception as e:           # pyvisa-py USB-TMC can choke on large Rigol reads (macOS)
+            if chunk <= 1000:
+                raise
+            chunk //= 2
+            print(f"   read failed ({type(e).__name__}: {e}); clearing and retrying with {chunk} points per read")
+            recover(scope)
+            continue
+        if len(block) != stop - start + 1:
+            print(f"   warning: asked for {stop - start + 1} points, got {len(block)}")
+        raw += block
         start = stop + 1
 
     volts = [(b - yorig - yref) * yinc for b in raw]
@@ -142,11 +177,26 @@ def main():
     ap.add_argument("--level", type=float, default=0.1, help="trigger level in volts for --setup (default 0.1)")
     ap.add_argument("--read-now", action="store_true",
                     help="don't arm: read the acquisition the (stopped) scope holds now, once")
+    ap.add_argument("--backend", default="",
+                    help="pyvisa backend: '' = NI-VISA if installed, else pyvisa-py; '@py' = pyvisa-py (Mac)")
+    ap.add_argument("--points-per-read", type=int, default=100000,
+                    help="points per :WAV:DATA? read (default 100000; halves itself on a failed read)")
+    ap.add_argument("--io-chunk", type=int, default=0,
+                    help="bytes per VISA read request (default: 256 with pyvisa-py, 1 MiB with NI-VISA)")
     args = ap.parse_args()
 
-    rm = pyvisa.ResourceManager()
+    global POINTS_PER_READ, IO_CHUNK
+    rm = pyvisa.ResourceManager(args.backend)
+    backend = rm.visalib.__class__.__module__.split(".")[0]
+    POINTS_PER_READ = args.points_per_read
+    if args.io_chunk:
+        IO_CHUNK = args.io_chunk
+    elif backend == "pyvisa_py":
+        IO_CHUNK = 256          # pyvisa-py USB-TMC on macOS: requests > ~500 B fail on the DS1102Z-E (2026-12-12)
+    else:
+        IO_CHUNK = 1024 * 1024  # NI-VISA: whole block in one transfer
     scope, idn = find_scope(rm)
-    scope.chunk_size = 1024 * 1024
+    print(f"VISA backend: {backend}, io_chunk {IO_CHUNK} B")
     print("Connected:", idn)
 
     if args.setup:
