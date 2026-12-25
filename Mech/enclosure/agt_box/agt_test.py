@@ -30,12 +30,11 @@ PL, PB, PT = 136.0, 62.0, 12.0          # plate
 WT, WH = 10.0, 62.0                     # upright wall: thickness, height
 FLAT = [((3.8, 4.0, 4.2, 4.4), M3_INSERT, 12, 15, 53, "blind"),         # M3 heat-set inserts
         ((5.2, 5.4, 5.6, 5.8), M4_INSERT, 76, 15, 53, "blind"),         # M4 heat-set inserts
-        ((5.4, 5.5, 5.6, 5.7), PIN_D+PIN_FIT, 12, 15, 33, "pin"),       # mask pin 5.5 mm (Swedish punch)
-        ((5.0, 5.1, 5.2, 5.4), SHAFT_D+0.1, 76, 15, 33, "through"),     # 5 mm rod, standing
-        ((8.0, 8.1, 8.2, 8.3), ROD_D+0.1, 12, 15, 13, "through"),       # 8 mm rod, standing
-        ((5.9, 6.0, 6.1, 6.2), PIN_D+PIN_FIT, 76, 15, 13, "pin")]       # mask pin 6 mm (if a 6 mm punch is chosen)
+        ((5.9, 6.0, 6.1, 6.2), PIN_D+PIN_FIT, 12, 15, 33, "pin"),       # mask pin 6 mm
+        ((5.0, 5.1, 5.2, 5.4), SHAFT_D+0.2, 76, 15, 33, "through"),     # 5 mm rod, standing
+        ((8.0, 8.1, 8.2, 8.3), ROD_D+ROD_PRESS, 12, 15, 13, "through")]       # 8 mm rod, standing
 # Lying holes: these come out different from standing ones, and may get support inside
-WALL_HOLES = [((16.0, 16.1, 16.2), BRG_D+0.1, 13, 20, 24, "bearing"),       # 625 bearing
+WALL_HOLES = [((16.0, 16.1, 16.2), BRG_D+BRG_FIT, 13, 20, 24, "bearing"),       # 625 bearing
               ((8.2, 8.3, 8.4), ROD_D+ROD_CLR, 71, 12, 24, "through"),      # 8 mm rod
               ((5.1, 5.2, 5.3), PIVOT_D+PIVOT_CLR, 107, 11, 24, "through"), # 5 mm rod
               ((3.8, 4.0, 4.2, 4.4), M3_INSERT, 12, 15, 47, "blind"),       # M3 inserts

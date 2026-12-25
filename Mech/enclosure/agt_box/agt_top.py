@@ -153,7 +153,7 @@ def build():
         b.add(prism("x", hull(circle(B, 10), *[circle(around(B, d, PEG_R), 7.4) for d in BRAKE_PEGS]),
                     k*(w-9), k*w))
         b.add(cyl("x", B, COLLAR_D, k*(w-1), k*(w+COLLAR_L)))
-    b.cut(cyl("x", B, PIVOT_D+0.4, -40, 40),
+    b.cut(cyl("x", B, PIVOT_D+PIVOT_RUN, -40, 40),
           box(-40, 40, BRAKE_Y-BRAKE_L-5, BRAKE_Y-36, BRAKE_Z+1.5, BRAKE_Z+4))      # seat for the felt
     for k in (-1, 1):
         for d in BRAKE_PEGS:
@@ -162,7 +162,7 @@ def build():
 
     # One on each side of the brake arm, keeps the spring on its collar
     q = Solid("brake_spacer", cyl("x", B, 11.4, w+COLLAR_L+0.2, FIN_X-2.5-0.3))
-    q.cut(cyl("x", B, PIVOT_D+0.4, 0, 60))
+    q.cut(cyl("x", B, PIVOT_D+PIVOT_RUN, 0, 60))
     q.done("top", ("Y", 90), (0.85, 0.85, 0.85, 1), qty=2)
 
     # Roll arm: I-beam A-frame with a beam forward to the sheet. Same part on both sides, prints flat
@@ -189,7 +189,7 @@ def build():
 
     # Knob: one pressed on each end of the spindle, keeps it in place
     n = Solid("spindle_knob", cyl("x", C, KNOB_D, ARM_X1+0.7, ARM_X1+0.7+KNOB_L))
-    n.cut(cyl("x", C, ROD_D+0.1, ARM_X1, ARM_X1+KNOB_L-1.5))
+    n.cut(cyl("x", C, ROD_D+ROD_PRESS, ARM_X1, ARM_X1+KNOB_L-1.5))
     for t in range(12):
         n.cut(cyl("x", around(C, 30*t, KNOB_D/2+0.6), 3.2, ARM_X1, ARM_X1+KNOB_L+5))
     n.done("top", ("Y", 90), ACCENT, qty=2)

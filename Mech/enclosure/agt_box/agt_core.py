@@ -83,6 +83,12 @@ def build():
         s.add(*[tab(k*xi, z, k, 0) for z in (-45, 0, 45)], *[tab(x, k*zi, 0, k) for x in (-62, -22, 22, 62)])
     s.cut(*[box(j*CABLE_X[j][0], j*CABLE_X[j][1], BM_FLOOR, CABLE_Y[1], zo-1, H+E) for j in (-1, 1)],
           box(*SLOT_LOW, BM_FLOOR, CABLE_Y[1], -H-E, -zo+1))
+    # Fins for the temperature probe, hanging from the top plate; the lower face is 45 deg for printing
+    ty, tz = TEMP_YZ
+    for x in TEMP_FINS:
+        s.add(prism("x", hull(circle((ty, tz), 12), [(ty-24, H-PLATE+1), (ty+8, H-PLATE+1)]),
+                    x-TEMP_FIN_T/2, x+TEMP_FIN_T/2))
+    s.cut(cyl("x", (ty, tz), TEMP_HOLE, TEMP_FINS[0]-10, TEMP_FINS[1]+10))
     s.cut(*upright_chamfers(-H, H))
     s.done("core", ("X", 90), BODY)
 

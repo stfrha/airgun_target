@@ -65,26 +65,28 @@ def mic_point(a=1, b=1):
     return (a*MIC_POS, MIC_FACE_Y, b*MIC_POS)
 
 # ---------------------------------------------------------------- mask pins
-PIN_D = 5.5          # steel dowel 5.5 x 14 mm, pressed in from the front (Swedish pre-punched holes measure 5.5)
+PIN_D = 6.0          # steel dowel 6 x 14 mm, pressed in from the front (ISO 838 punch, 6 mm holes)
 PIN_DEPTH = 10.0
 PIN_VENT = 2.0       # hole through the back: lets air and glue out, and the pin be pushed out
-PIN_FIT = 0.0        # add to the hole if the press fit gets too tight
+PIN_FIT = 0.2        # test gauge 2026-12-21: 6.2 = pressed in by hand, needs a tool to pull out
 PIN_X = -86.0
-PIN_Z = 35.0         # +-35 = 70 mm spacing: middle pair of Swedish 21-70-21 holes
+PIN_Z = 40.0         # +-40 = 80 mm spacing: ISO 838 two-hole punch
 
 # ---------------------------------------------------------------- paper
 PAPER_W = 90.0
 PAPER_SIDE = 1.0     # play at each paper edge
 GUIDE_X = PAPER_W / 2 + PAPER_SIDE
 ROD_D = 8.0          # guide rods and roll spindle
-ROD_CLR = 0.3
+ROD_CLR = 0.3        # lying 8 mm holes (guide rods): gauge 2026-12-25, 8.3 slides in, turns by hand
+ROD_PRESS = 0.2      # standing 8 mm press fits (knob on spindle, pinch rod in arm): 8.2 = pressed hard
+ROD_SLIDE = 0.3      # standing 8 mm sliding fits (pinch spacer): 8.3 = slides, turns by one hand
 GUIDE_Z = 90.0       # guide rods, keep >= 85 so they do not shadow the mics
 ROLL_D, ROLL_CORE_D = 90.0, 28.0
 ROLL_Y, ROLL_Z = 54.0, 220.0
 
 # ---------------------------------------------------------------- fasteners
-M3_HOLE, M3_INSERT = 3.4, 4.2      # [M] insert hole: check your inserts
-M4_HOLE, M4_INSERT = 4.5, 5.6      # [M]
+M3_HOLE, M3_INSERT = 3.4, 4.2      # tested 2026-12-23: 4.2 and 4.4 both fine, standing and lying; 4.2 kept
+M4_HOLE, M4_INSERT = 4.5, 5.6      # tested 2026-12-23: 5.6 and 5.8 both set easily and hold; 5.6 kept (more plastic to grip)
 M5_HOLE, M5_HEX = 5.4, 8.3         # M5 hex bolt as stud, head held from behind
 JOIN_X, JOIN_Y = 92.5, (52.0, 112.0)   # M4 screws between the modules
 # Four wing nuts hold the sheet. If it moves or the mask bulges, add studs back:
@@ -104,6 +106,11 @@ BM_FL = 2.6                         # flange thickness
 BM_FLOOR = 137.0                    # bottom of the cable channel, open to the rear
 BM_TAB = 5.0                        # tabs that keep the cables in, gap about 4 mm
 RB_Z, RB_X = (64.0, 77.0), 90.0     # mic beams: +- Z range, inner face
+# Temperature probe (DS18B20, stainless tube 6 mm, Fredrik 2026-12-24): lies along X under the top
+# plate, behind the mic plane and above the window, held by two fins; cable end to the left
+TEMP_YZ = (118.0, 85.0)                 # probe axis (Y, Z)
+TEMP_FINS = (-74.0, -52.0)              # fin centres in X
+TEMP_FIN_T, TEMP_HOLE = 5.0, 6.3
 SLOT_LOW = (55.0, 85.0)             # motor cable up from the bottom module (right side)
 
 # ---------------------------------------------------------------- top module
@@ -128,7 +135,10 @@ BAY_Z0 = CORE_H + TOP_FLOOR
 BAY_Z1 = BAY_Z0 + BAY_H
 SHELF_Z = BAY_Z1 + WALL
 PIVOT_D = 5.0        # rod for brake arm and pinch arm
-PIVOT_CLR = 0.2
+PIVOT_CLR = 0.2      # lying 5 mm holes (pivot rods in the walls): gauge 2026-12-25, 5.2 slides, turns easily
+SHAFT_FIT = 0.3      # standing 5 mm holes on the roller shaft (roller, hub adapter), locked by grub screws:
+                     # 5.2 = pressed hard, 5.4 = turns freely
+PIVOT_RUN = 0.4      # standing 5 mm holes that turn on a rod (arms, spacers): 5.4 = turns easily
 BRAKE_Y, BRAKE_Z = 94.0, 169.0
 BRAKE_L, BRAKE_X = 60.0, 23.0       # arm length, half width
 BRAKE_PEGS = (140.0, 168.0)         # spring peg positions (deg round the pivot): light, firm
@@ -160,6 +170,7 @@ ROLLER_Y, ROLLER_Z = 26.0, -145.0
 ROLLER_L = 93.0
 SHAFT_D = 5.0
 BRG_D, BRG_W = 16.0, 5.0                # 625
+BRG_FIT = 0.0                           # seat = BRG_D + BRG_FIT; test gauge 2026-12-24: 16.0 presses in by hand, no cracking
 CHEEK_X0, CHEEK_X1 = 47.5, 54.0
 NIP_Y = ROLLER_Y + ROLLER_D / 2 + ORING_PROUD
 PINCH_D, PINCH_W, PINCH_X = 22.0, 7.0, 37.2     # 608
@@ -204,9 +215,9 @@ CP_Y = 95.0
 CP_BOLT = (24.0, 22.0)                  # M3 countersunk screws from below, +- from the plate centre
 CSK_D, CSK_IN = 6.8, 0.3                # countersink diameter, extra depth below flush
 TRIPOD_Y = (75.0, 90.0, 105.0)          # choice of holes; the box balances at about 45-58
-TNUT_D, TNUT_L = 7.75, 7.9              # [M] barrel: diameter, length
-TNUT_FLANGE, TNUT_FT = 19.0, 1.2        # [M]
-TNUT_HOLE, TNUT_FLOOR = 8.0, 9.0        # hole in the plate, hole in the plastic
+TNUT_D, TNUT_L = 7.0, 8.0               # QUARKZMAN 1/4"-20 round-base T-nut (Amazon B0D7HVQWQT, ordered 2026-12-24): 9 mm total
+TNUT_FLANGE, TNUT_FT = 25.0, 1.0        # listing dimensions; check on arrival
+TNUT_HOLE, TNUT_FLOOR = 7.2, 9.0        # hole in the plate (drill 7.0-7.2), hole in the plastic
 
 # Torsion springs from Clas Ohlson set 31-2132:
 #   outside dia, wire, coil width, angle between legs at rest, leg on the box, leg on the arm, kind

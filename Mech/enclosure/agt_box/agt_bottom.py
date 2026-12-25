@@ -35,7 +35,7 @@ def build():
     for x, y in FEET:
         s.cut(cyl("z", (x, y), FOOT_D, z0-E, z0+1))
     for k in (-1, 1):
-        s.cut(cyl("x", ax, BRG_D+0.1, k*(CHEEK_X1-BRG_W), k*(CHEEK_X1+E)),
+        s.cut(cyl("x", ax, BRG_D+BRG_FIT, k*(CHEEK_X1-BRG_W), k*(CHEEK_X1+E)),
               cyl("x", ax, BRG_D-4, k*(CHEEK_X0-E), k*(CHEEK_X1+E)),
               cyl("x", (PIVOT_Y, PIVOT_Z), PIVOT_D+PIVOT_CLR, k*(CHEEK_X0-E), k*(CHEEK_X1+E)))
         for y in JOIN_Y:
@@ -91,14 +91,14 @@ def build():
         me = g.ob.data.copy(); old = g.ob.data
         bpy.data.objects.remove(g.ob); bpy.data.meshes.remove(old)
         r.cut(me)
-    r.cut(cyl("x", ax, SHAFT_D+0.1, -60, 60))
+    r.cut(cyl("x", ax, SHAFT_D+SHAFT_FIT, -60, 60))
     for x in (-25.5, 25.5):
         r.cut(cyl("z", (x, ax[0]), 2.8, ax[1], ax[1]+20))       # M3 grub screws
     r.done("bottom", ("Y", 90), (0.2, 0.2, 0.2, 1))
 
     # Adapter: bolted to the motor's hub, clamps the 5 mm roller shaft with M3 grub screws
     c = Solid("hub_adapter", cyl("x", ax, HUB_D, ADAPT_X0, HUB_X))
-    c.cut(cyl("x", ax, SHAFT_D+0.1, ADAPT_X0-E, HUB_X+E))
+    c.cut(cyl("x", ax, SHAFT_D+SHAFT_FIT, ADAPT_X0-E, HUB_X+E))
     for i in range(HUB_HOLES):
         t = math.radians(90 + 36 + 72*i)
         h = (ax[0]+SCREW_R*math.cos(t), ax[1]+SCREW_R*math.sin(t))
@@ -121,7 +121,7 @@ def build():
               prism("x", hull(circle(P, 11), *[circle(around(P, d, PEG_R), 7.4) for d in PINCH_PEGS]),
                     k*24, k*PINCH_ARM_X))
     a.add(cyl("x", P, 11, -25, 25))
-    a.cut(cyl("x", P, PIVOT_D+0.4, -40, 40), cyl("x", Q, ROD_D+0.1, -40, 40))
+    a.cut(cyl("x", P, PIVOT_D+PIVOT_RUN, -40, 40), cyl("x", Q, ROD_D+ROD_PRESS, -40, 40))
     for k in (-1, 1):
         for d in PINCH_PEGS:
             a.cut(cyl("x", around(P, d, PEG_R), M3_INSERT, k*(PINCH_ARM_X-7), k*(PINCH_ARM_X+E)))
@@ -129,7 +129,7 @@ def build():
 
     # Keeps each 608 bearing next to the arm and the arm centred between the cheeks
     q = Solid("pinch_spacer", cyl("x", Q, 11, PINCH_ARM_X+PINCH_W+0.5, CHEEK_X0-0.3))
-    q.cut(cyl("x", Q, ROD_D+0.2, 0, 60))
+    q.cut(cyl("x", Q, ROD_D+ROD_SLIDE, 0, 60))
     q.done("bottom", ("Y", 90), (0.85, 0.85, 0.85, 1), qty=2)
 
     # Motor cover: honeycomb inside a ring, prints outside face down
