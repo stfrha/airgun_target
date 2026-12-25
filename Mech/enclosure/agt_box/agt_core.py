@@ -16,7 +16,11 @@ def build():
             # mic pocket: starts at the capsule face, nothing solid in front of it
             m = (j*MIC_POS, k*MIC_POS)
             s.add(cyl("y", m, POCKET_OD, POCKET_Y, POCKET_Y+POCKET_L),
-                  box(j*MIC_POS, j*(XI+1), POCKET_Y, POCKET_Y+POCKET_L, k*MIC_POS, k*(H-1)))
+                  box(j*MIC_POS, j*(XI+1), POCKET_Y, POCKET_Y+POCKET_L, k*MIC_POS, k*(H-1)),
+                  # 45 deg wedge under the outer part of the block, down to the front plate: prints without
+                  # support; it lies outside every line from the window to the mics
+                  prism("z", [(j*(XI+1), LIP), (j*(XI+1), POCKET_Y), (j*(XI+1-(POCKET_Y-LIP)), POCKET_Y)],
+                        k*MIC_POS, k*(H-1)))
     for x, z in STUDS_CORE:
         if abs(x) > 80:
             s.add(box(math.copysign(86, x), math.copysign(XI+1, x), 0, STUD_L, z-8, z+8))
@@ -81,12 +85,13 @@ def build():
         return prism("x", [(D-1.6-t-1, z-dz), (D, z-dz), (D, z+dz*t), (D-1.6, z+dz*t)], x-w/2, x+w/2)
     for k in (-1, 1):
         s.add(*[tab(k*xi, z, k, 0) for z in (-45, 0, 45)], *[tab(x, k*zi, 0, k) for x in (-62, -22, 22, 62)])
-    s.cut(*[box(j*CABLE_X[j][0], j*CABLE_X[j][1], BM_FLOOR, CABLE_Y[1], zo-1, H+E) for j in (-1, 1)],
-          box(*SLOT_LOW, BM_FLOOR, CABLE_Y[1], -H-E, -zo+1))
+    # cable slots open to the rear: no ceiling to print (a 45 mm bridge before), and the cables drop in from behind
+    s.cut(*[box(j*CABLE_X[j][0], j*CABLE_X[j][1], BM_FLOOR, D+E, zo-1, H+E) for j in (-1, 1)],
+          box(*SLOT_LOW, BM_FLOOR, D+E, -H-E, -zo+1))
     # Fins for the temperature probe, hanging from the top plate; the lower face is 45 deg for printing
     ty, tz = TEMP_YZ
     for x in TEMP_FINS:
-        s.add(prism("x", hull(circle((ty, tz), 12), [(ty-24, H-PLATE+1), (ty+8, H-PLATE+1)]),
+        s.add(prism("x", hull(circle((ty, tz), 12), [(ty-32, H-PLATE+1), (ty+8, H-PLATE+1)]),
                     x-TEMP_FIN_T/2, x+TEMP_FIN_T/2))
     s.cut(cyl("x", (ty, tz), TEMP_HOLE, TEMP_FINS[0]-10, TEMP_FINS[1]+10))
     s.cut(*upright_chamfers(-H, H))
