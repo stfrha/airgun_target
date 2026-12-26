@@ -31,8 +31,8 @@
         "name": "Schematic1",
         "board": "2d0b7e21c50ebedf",
         "source": "",
-        "version": "1796514628490",
-        "updateTime": 1796514628490
+        "version": "1798237438300",
+        "updateTime": 1798237438300
       }
     },
     "sheets": {
@@ -45,15 +45,6 @@
         "version": "1796514627823",
         "updateTime": 1796514627823
       },
-      "d210d94fd8cde4dd": {
-        "uuid": "d210d94fd8cde4dd",
-        "title": "Power",
-        "schematic_uuid": "27125b183e8d1f7b",
-        "zIndex": 0.5,
-        "source": "",
-        "version": "1796514627147",
-        "updateTime": 1796514627147
-      },
       "c2a5f44e1d92c233": {
         "uuid": "c2a5f44e1d92c233",
         "title": "Digital",
@@ -62,6 +53,15 @@
         "source": "",
         "version": "1796514628490",
         "updateTime": 1796514628490
+      },
+      "d210d94fd8cde4dd": {
+        "uuid": "d210d94fd8cde4dd",
+        "title": "Power",
+        "schematic_uuid": "27125b183e8d1f7b",
+        "zIndex": 0.5,
+        "source": "",
+        "version": "1798237438300",
+        "updateTime": 1798237438300
       }
     },
     "pcbs": {

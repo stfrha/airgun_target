@@ -31,8 +31,8 @@
         "name": "Schematic1",
         "board": "79d3c4aab6cb8097",
         "source": "",
-        "version": "1797982682248",
-        "updateTime": 1797982682248
+        "version": "1798243194384",
+        "updateTime": 1798243194384
       }
     },
     "sheets": {
@@ -42,8 +42,17 @@
         "schematic_uuid": "3f1f21efd63d3490",
         "zIndex": 1,
         "source": "",
-        "version": "1797982682248",
-        "updateTime": 1797982682248
+        "version": "1798243193699",
+        "updateTime": 1798243193699
+      },
+      "2edea18c0bdec2b8": {
+        "uuid": "2edea18c0bdec2b8",
+        "title": "Pi",
+        "schematic_uuid": "3f1f21efd63d3490",
+        "zIndex": 2,
+        "source": "",
+        "version": "1798243194384",
+        "updateTime": 1798243194384
       }
     },
     "pcbs": {
@@ -53,8 +62,8 @@
         "board": "79d3c4aab6cb8097",
         "parent_uuid": "",
         "source": "",
-        "version": "1797978811272",
-        "updateTime": 1797978811272
+        "version": "1798243336666",
+        "updateTime": 1798243336666
       }
     },
     "panels": {
