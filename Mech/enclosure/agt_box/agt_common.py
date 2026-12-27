@@ -37,6 +37,15 @@ PAPER_CLR = 1.0      # lip -> black paper
 PAPER_Y = LIP + PAPER_CLR          # black-paper plane (gap to the mask)
 RECESS = 1.0         # groove for foam strip under the aluminium sheet
 FOAM_W = 10.0        # foam strip width on the top and bottom modules
+# Cover sensor (decided 2026-12-26): AH180 Hall switch on a small break-off board of the control-board panel,
+# standing in rails behind the top module's front wall, right of the paper channel; the magnet sits on the
+# back of the aluminium sheet. The partition is open there, so the cable loop can follow the tray out.
+HALL_X, HALL_Z = 70.0, 121.0            # sensor (chip centre) X, Z
+HALL_BOARD = (12.0, 16.0, 1.6)          # tab board: width (X), height (Z), thickness
+HALL_GAP = 1.4                          # chip side of the board -> back of the front wall (SC-59 is 1.1 high)
+MAGNET_D, MAGNET_POCKET = 10.0, 1.5     # pocket in the wall's front face for an 8 x 2 mm magnet on the sheet
+PART_OPEN = (63.0, 88.0)                # X range opened in the partition (right side) for the cable loop
+DIVIDER_X = 50.0                        # wall between the paper channel and the sensor compartment
 FOAM_TOP_Z = 145.0   # strip on the front wall; the roll arms carry the top of the sheet
 FOAM_BOT_Z = -167.0
 
@@ -45,7 +54,7 @@ MIC_POS = 80.0       # mic centres at (+-80, +-80)
 MIC_DEPTH = 10.0     # capsule face behind the black paper
 MIC_FACE_Y = PAPER_Y + MIC_DEPTH
 CAPSULE_D, CAPSULE_L = 6.0, 5.2
-SLEEVE = 1.0         # rubber/foam round the capsule
+SLEEVE = 1.1         # rubber sleeve round the capsule: bore 8.2 (test_sleeve 2026-12-26: 8.0 needed pliers, 8.2 good, larger too loose)
 POCKET_D = 14.0      # fixed pocket in the body (calibration reference)
 POCKET_OD = 18.0
 POCKET_L = 18.0

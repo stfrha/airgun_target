@@ -90,6 +90,16 @@ def build():
         s.cut(box(k*54, k*95, -E, RECESS, FOAM_TOP_Z-FOAM_W/2, FOAM_TOP_Z+FOAM_W/2))
     for x, z in STUDS_TOP:
         s.cut(*stud(x, z))
+    # Cover sensor compartment, right of the paper channel (see HALL_* in agt_common.py)
+    bw, bh, bt = HALL_BOARD
+    yb = WALL + HALL_GAP                                        # board's chip-side face
+    s.add(box(DIVIDER_X, DIVIDER_X+2, WALL-E, PART_Y+E, BAY_Z0-E, BAY_Z1+E))    # keeps the cable loop off the paper
+    for k in (-1, 1):                                           # rails: the board drops in from above
+        s.add(box(HALL_X+k*(bw/2-1.0), HALL_X+k*(bw/2+2.5), WALL-E, yb+bt+2.0, BAY_Z0-E, BAY_Z0+bh+2))
+    s.cut(box(HALL_X-bw/2-0.4, HALL_X+bw/2+0.4, yb-0.1, yb+bt+0.3, BAY_Z0+0.5, BAY_Z0+bh+2+E),   # board grooves
+          box(HALL_X-bw/2+1.0, HALL_X+bw/2-1.0, WALL+0.01, yb, BAY_Z0+0.5, BAY_Z0+bh+2+E),          # room for the chip
+          cyl("y", (HALL_X, HALL_Z), MAGNET_D, -E, MAGNET_POCKET),                              # magnet pocket
+          box(*PART_OPEN, PART_Y-E, PART_Y+WALL+E, BAY_Z0+0.5, BAY_Z1-3))                         # cable loop passes here
     for k in (-1, 1):                                           # lips that hold the tray's front edge down
         s.add(box(k*44, k*62, PART_Y+WALL-1, PART_Y+WALL+3.2, BAY_Z0+TRAY_T+0.2, BAY_Z0+TRAY_T+3.2))
     s.cut(*upright_chamfers(z0, SHELF_Z))

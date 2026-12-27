@@ -66,6 +66,17 @@ def gauge():
           cone(c, M3_HOLE+0.1, CSK_D, PT-CSK_IN-(CSK_D-M3_HOLE-0.1)/2, PT-CSK_IN+0.001))
     return s
 
+SLEEVE_TEST = (8.2, 8.4, 8.6, 8.8)
+
+def sleeve_gauge():
+    """Capsule bores for the rubber sleeve, lying as in mic_insert_C. Smallest on the side with the cut corner."""
+    n = len(SLEEVE_TEST)
+    s = Solid("test_sleeve", box(0, 12*n+2, 0, 8, 0, 12))
+    for k, d in enumerate(SLEEVE_TEST):
+        s.cut(cyl("y", (7+12*k, 6.5), d, -E, 8+E))
+    s.cut(prism("y", [(-E, 12+E), (4, 12+E), (-E, 8)], -E, 8+E))   # cut corner = the 8.2 end
+    return s
+
 def piece(name, src, limits):
     """Cut a test piece out of a module. Keep the limits 1 mm outside the module's own faces:
     a cutting box face lying exactly on an outer face can drop that face in some Blender versions."""
@@ -76,10 +87,18 @@ def build():
     clear("test")
     col = (0.25, 0.65, 0.60, 1)
     g = gauge().done("test", None, col)
+    sg = sleeve_gauge().done("test", None, col)
+    sg.location = (230, 0, -260)
     g.location = (230, 0, -180)
     if bpy.data.objects.get("core"):    # upper left corner: mic pocket, mask pin, M5 bolt, guide rod, foam grooves
         o = piece("test_corner", "core", (-W/2-1, -44, -1, 34, 24, CORE_H+1)).done("test", ("X", 90), col)
         o.location = (390, 0, -60)
+        # one cross of the right side wall, from depth 66 up: the 36 mm bridges at the top of the
+        # triangles (depth 118), the 12 mm hole and the I-beam pocket ends. Prints standing, like the core
+        b = piece("test_bridge", "core", (TR_IN-1, W/2+1, 66, 128, 6, TR_Z+1))   # z from 6: leaves out the stub of the other cross
+        b.add(box(TR_IN-12, W/2+11, 63, 66.2, 6, TR_Z+1))         # base plate, so the thin wall stands firmly
+        o = b.done("test", ("X", 90), col)
+        o.location = (470, 0, -60)
     if bpy.data.objects.get("bottom"):  # right front corner: 625 bearing, hub hole, motor, motor cover, M4 insert
         o = piece("test_motor", "bottom", (CHEEK_X0, W/2+1, -1, 69, BOT_Z-1, -CORE_H+1)).done("test", None, col)
         o.location = (190, 0, 110)
