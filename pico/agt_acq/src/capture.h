@@ -20,7 +20,7 @@ typedef enum { CAP_IDLE, CAP_ARMED, CAP_POST, CAP_DONE } cap_state_t;
 
 typedef struct {
     // Set by core 0, cleared by core 1
-    volatile bool arm_req, force_req, release_req;
+    volatile bool arm_req, force_req, release_req, disarm_req;
     // Set by core 0 (not while armed)
     volatile uint32_t threshold;             // in ADC codes (16 bit)
     volatile uint32_t pre;                   // records before the trigger, 0..4095
@@ -40,6 +40,8 @@ typedef struct {
 
 // One ring per ADC channel A..D, two's complement samples, filled by DMA.
 extern int16_t adc_ring[4][RING_SIZE];
+
+extern const char capture_map[];        // microphones on J1..J4
 
 void capture_init(capture_t *c);
 // write_index: where the DMA writes next. Call again and again, at least every 10 ms.

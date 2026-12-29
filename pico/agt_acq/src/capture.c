@@ -10,11 +10,13 @@
 #define BLOCK 16u          // baseline update interval in samples
 #define GUARD 4u           // the four DMA channels are never further apart than this
 
-// Frame order ch0..ch3 = UR, LR, LL, UL. ADC A..D (J1..J4) = LR, LL, UR, UL.
-static const uint8_t frame_to_adc[4] = {2, 0, 1, 3};
+// Frame order ch0..ch3 = UR, LR, LL, UL. Which ADC channel (J1..J4 = A..D) each
+// microphone is on: the cable order in the printed box (claude/box-cad.md, v42).
+static const uint8_t frame_to_adc[4] = {2, 3, 0, 1};
+const char capture_map[] = "LL,UL,UR,LR";            // the same, in order J1..J4
 
 void capture_init(capture_t *c) {
-    c->arm_req = c->force_req = c->release_req = false;
+    c->arm_req = c->force_req = c->release_req = c->disarm_req = false;
     c->state = CAP_IDLE;
     c->count = 0;
     c->max_backlog = 0;
@@ -47,6 +49,10 @@ static void __not_in_flash_func(requests)(capture_t *c) {
         }
         c->release_req = false;
     }
+    if (c->disarm_req) {                      // a record already triggered still comes
+        if (c->state == CAP_ARMED) c->state = CAP_IDLE;
+        c->disarm_req = false;
+    }
     if (c->arm_req) {
         if (c->state == CAP_IDLE) {
             c->force_pend = false;
@@ -70,7 +76,7 @@ void __not_in_flash_func(capture_run)(capture_t *c, uint32_t write_index) {
 
     while (backlog >= BLOCK + GUARD) {
         backlog -= BLOCK;
-        if (c->arm_req || c->force_req || c->release_req) requests(c);
+        if (c->arm_req || c->force_req || c->release_req || c->disarm_req) requests(c);
 
         uint32_t i0 = c->count & RING_MASK;    // blocks never wrap: 16384 / 16 is whole
         if (!c->base_ready) {

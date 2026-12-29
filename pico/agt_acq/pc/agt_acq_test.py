@@ -6,6 +6,12 @@ agt_acq_test.py - bench tests for the AGT Acquisition Board firmware (agt_acq).
     python agt_acq_test.py --port COM7 shot 3.0 -2.0   # a virtual shot, solved like a real one
     python agt_acq_test.py --port COM7 grid            # 7 x 7 virtual shots over the target
 
+On the Raspberry Pi, over SPI instead of USB:
+
+    python3 agt_acq_test.py --port spi link            # which SPI speeds work
+    python3 agt_acq_test.py --port spi rapid           # auto-rearm: no shot lost or doubled
+    python3 agt_acq_test.py --port spi grid            # and all the others above
+
 A virtual shot is four test pulses with the delays that sound from (x, y) would
 have (cm from the window centre, seen from the shooter). It goes through the
 preamps, the ADC, the trigger and the solver. No microphones connected.
@@ -25,7 +31,7 @@ import numpy as np
 here = pathlib.Path(__file__).resolve()
 for up in here.parents:
     if (up / "python" / "agt_solve.py").exists():
-        sys.path[:0] = [str(up / "python"), str(up / "FW" / "agt_raw" / "pc")]
+        sys.path[:0] = [str(up / "python"), str(up / "FW" / "agt_raw" / "pc"), str(up / "pi")]
         break
 else:
     sys.exit("Put this file inside the airgun_target repo: it needs python/agt_solve.py "
@@ -35,18 +41,20 @@ import agt_solve
 
 CYCLES_PER_US = 150
 OFF = 0xFFFFFFFF
-ADC_TO_FRAME = [1, 2, 0, 3]       # ADC A, B, C, D (J1..J4) = LR, LL, UR, UL
 SOLVE_TH = 500                    # edge threshold for the solver, 16-bit codes
 
 
-class Board(agt_raw.Target):
+class Extras:
+    adc_to_frame = None               # record channel of ADC A, B, C, D (J1..J4)
+
     def info(self):
-        self.ser.reset_input_buffer()
-        self.ser.write(b"Q")
-        line = self.ser.readline().decode("ascii", "replace")
+        line = self.text(b"Q").decode("ascii", "replace")
         if "fw=" not in line:
             raise IOError(f"no answer to Q: {line!r}")
-        return dict(item.split("=", 1) for item in line.split())
+        info = dict(item.split("=", 1) for item in line.split())
+        mics = info.get("mics", "LR,LL,UR,UL")          # firmware 0.1 does not say
+        self.adc_to_frame = [agt_raw.CH_NAMES.index(m) for m in mics.split(",")]
+        return info
 
     def level(self, volts):
         self.cmd(b"L" + struct.pack(">H", round(volts * 1000)), 1, b"l")
@@ -55,8 +63,24 @@ class Board(agt_raw.Target):
     def pulse(self, delays_us, width_us=1000):
         """Delays in us in frame order (UR, LR, LL, UL). None = no pulse."""
         words = [OFF if delays_us[f] is None else round(delays_us[f] * CYCLES_PER_US)
-                 for f in ADC_TO_FRAME]
+                 for f in self.adc_to_frame]
         self.cmd(b"X" + struct.pack(">H4I", width_us, *words), 1, b"x")
+
+
+class UsbBoard(Extras, agt_raw.Target):
+    def text(self, command):
+        self.ser.reset_input_buffer()
+        self.ser.write(command)
+        return self.ser.readline()
+
+
+def spi_board(hz, pins=None):
+    import agt_link
+
+    class SpiBoard(Extras, agt_link.SpiBoard):
+        def text(self, command):
+            return self.message(command)
+    return SpiBoard(hz, pins)
 
 
 def values(frame):
@@ -98,14 +122,14 @@ def cmd_noise(board, a):
         all_v.append(values(board.read_frame(5)))
     v = np.vstack(all_v)
     ok = True
-    print("  mic (ADC)     mean    RMS    min    max   largest step   bits that never move")
-    for adc, ch in enumerate(ADC_TO_FRAME):
+    print("  mic (plug)    mean    RMS    min    max   largest step   bits that never move")
+    for adc, ch in enumerate(board.adc_to_frame):
         x = v[:, ch].astype(int)
         steps = max(np.abs(np.diff(r[:, ch])).max() for r in all_v)
         low = [b for b in range(3) if len(set((x >> b) & 1)) == 1]
         rms = x.std()
         ok = ok and not low and rms < 50 and abs(x.mean()) < 1000
-        print(f"  {agt_raw.CH_NAMES[ch]} ({'ABCD'[adc]})   {x.mean():8.1f} {rms:6.2f} {x.min():6d} "
+        print(f"  {agt_raw.CH_NAMES[ch]} (J{adc + 1})  {x.mean():8.1f} {rms:6.2f} {x.min():6d} "
               f"{x.max():6d}   {steps:12.0f}   {low or 'none'}")
     print("PASS" if ok else "FAIL: expected a mean within 1000, RMS below 50, and moving low bits")
     return ok
@@ -173,9 +197,68 @@ def cmd_grid(board, a):
     return max(errors) < 0.5
 
 
+def cmd_link(board, a):
+    print(f"{a.packets} packets of 32 kB at each speed")
+    best = 0
+    for mhz in (1, 2, 4, 6, 8, 10, 12):
+        board.pins.speed(mhz * 1e6)
+        t0 = time.monotonic()
+        good = sum(board.pattern(k) for k in range(a.packets))
+        rate = good * 32768 / (time.monotonic() - t0) / 1000
+        print(f"  {mhz:3d} MHz: {a.packets - good} bad, {rate:5.0f} kB/s", flush=True)
+        if good < a.packets:
+            break
+        best = mhz
+    board.pins.speed(a.mhz * 1e6)
+    ok = best >= 2 * a.mhz
+    print(f"PASS: no errors up to {best} MHz, twice the normal {a.mhz:g} MHz" if ok else
+          f"FAIL: no errors up to {best} MHz, wanted twice the normal {a.mhz:g} MHz")
+    return ok
+
+
+def cmd_reset(board, a):
+    board.set_threshold(777)
+    board.pins.reset()
+    time.sleep(4)
+    info = board.info()
+    ok = info["threshold"] == "500" and not check(info)     # 500 = the start value
+    print("PASS: the Pi can restart the Pico" if ok else f"FAIL: no restart, or not running after it: {info}")
+    return ok
+
+
+def cmd_rapid(board, a):
+    board.set_threshold(1000)
+    board.level(1.0)
+    board.set_rearm(True)
+    board.arm()
+    time.sleep(0.05)
+    seen, late = [], []
+    for k in range(a.shots):
+        board.pulse([3.0 * c for c in range(4)], 200)
+        t0 = time.monotonic()
+        f = board.read_frame(1)
+        late.append(1000 * (time.monotonic() - t0))
+        seen.append(f and f["time"])
+        time.sleep(0.05)
+    board.disarm()
+    extra = board.read_frame(0.2)
+    board.set_rearm(False)
+    board.pulse([0, 0, 0, 0], 200)
+    ghost = board.read_frame(0.2)
+    board.level(0)
+    lost = seen.count(None)
+    print(f"  {a.shots} pulses, {lost} lost, {extra is not None:d} too many, "
+          f"{ghost is not None:d} while disarmed")
+    print(f"  record on the Pi {np.mean(late):.0f} ms after the pulse (worst {max(late):.0f} ms)")
+    ok = lost == 0 and extra is None and ghost is None and len(set(seen)) == a.shots
+    print("PASS" if ok else "FAIL")
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser(description="Bench tests for the acquisition board")
-    ap.add_argument("--port", required=True, help="serial port of the Pico, e.g. COM7")
+    ap.add_argument("--port", required=True, help="serial port of the Pico, e.g. COM7, or spi on the Pi")
+    ap.add_argument("--mhz", type=float, default=4, help="SPI speed (default 4 MHz)")
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("info").set_defaults(run=cmd_info)
     p = sub.add_parser("noise")
@@ -190,9 +273,18 @@ def main():
         p.add_argument("--level", type=float, default=1.0, help="pulse size in volts, 0..2")
         p.add_argument("--threshold", type=int, default=1000, help="trigger, 16-bit codes")
         p.set_defaults(run=run)
+    p = sub.add_parser("link")
+    p.add_argument("--packets", type=int, default=50)
+    p.set_defaults(run=cmd_link)
+    sub.add_parser("reset").set_defaults(run=cmd_reset)
+    p = sub.add_parser("rapid")
+    p.add_argument("--shots", type=int, default=50)
+    p.set_defaults(run=cmd_rapid)
     a = ap.parse_args()
+    if a.what in ("link", "rapid", "reset") and a.port != "spi":
+        ap.error(f"{a.what} is only for --port spi")
 
-    board = Board(a.port)
+    board = spi_board(a.mhz * 1e6) if a.port == "spi" else UsbBoard(a.port)
     board.identify()
     info = board.info()
     if a.what != "info" and check(info):

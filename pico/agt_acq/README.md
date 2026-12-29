@@ -37,10 +37,13 @@ python ../../python/agt_solve.py snap_001.csv --th 500
 
 | Microphone | Connector | ADC channel | Record channel |
 |---|---|---|---|
-| Lower right | J1 | A | ch1 |
-| Lower left | J2 | B | ch2 |
+| Lower left | J1 | A | ch2 |
+| Upper left | J2 | B | ch3 |
 | Upper right | J3 | C | ch0 |
-| Upper left | J4 | D | ch3 |
+| Lower right | J4 | D | ch1 |
+
+This is the cable order in the printed box, from firmware 0.2 on. Firmware 0.1 had J1 = lower
+right, J2 = lower left, J4 = upper left. `info` shows the order (`mics`, J1 to J4).
 
 ## Differences from the FPGA firmware
 
@@ -57,6 +60,42 @@ Extra commands (numbers big-endian):
 | `Q` | one line of text | state: supply, sample rate, errors, spare time in the trigger loop |
 | `L` mV (2) | `l` | test-pulse level, 0..3000 mV. Wait 0.4 s afterwards |
 | `X` width us (2), 4 x delay (4 each) | `x` | test pulses on ADC A..D. Delay in clocks of 1/150 us, FFFFFFFF = none |
+| `R` b (1) | `r` | 1 = arm again by itself after every record |
+| `D` | `d` | disarm, and `R` off |
+| `K` seed (2) | 32768 bytes | test pattern, SPI only |
+
+## Link to the Raspberry Pi
+
+The same commands and records go over SPI0 (mode 3, the Pi is the controller). A record goes to
+the side that armed. USB keeps working beside it. `pi/agt_link.py` is the Pi's end.
+
+| Link header P1 | Signal | Pi GPIO | Pi header pin |
+|---|---|---|---|
+| 6 | SCLK | 11 | 23 |
+| 8 | MOSI | 10 | 19 |
+| 9 | MISO | 9 | 21 |
+| 11 | CE0 | 8 | 24 |
+| 12 | DATA_RDY | 25 | 22 |
+| 14 | RUN | 24 | 18 |
+| 7, 10 | GND | | 25, 20 |
+| 4 | +5 V for the Pico | | 2 |
+
+**P1 pins 1 and 2 carry about 9 V** when the board is powered. They must not touch the Pi.
+
+Packet, both ways: `A6 5C`, length (2), payload, CRC-32 (4, as `zlib.crc32`, over length and
+payload), big-endian. Commands go one per packet. DATA_RDY is high while a packet waits to be
+read. Bytes outside packets are ignored.
+
+On the Pi, once: `sudo raspi-config nonint do_spi 0` and
+`sudo apt install python3-spidev python3-lgpio python3-serial python3-numpy git`. Then:
+
+```
+python3 pc/agt_acq_test.py --port spi info
+python3 pc/agt_acq_test.py --port spi link
+python3 pc/agt_acq_test.py --port spi rapid
+python3 pc/agt_acq_test.py --port spi reset
+python3 pc/agt_acq_test.py --port spi grid
+```
 
 ## Build
 

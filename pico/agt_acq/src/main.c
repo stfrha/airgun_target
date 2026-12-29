@@ -1,11 +1,13 @@
 // AGT Acquisition Board rev2 firmware for the Raspberry Pi Pico 2.
 //
 // Core 0: USB commands, supplies, test pulses.  Core 1: trigger and records.
+// SPI0 answers the Raspberry Pi, GP20 = DATA_RDY tells it that a packet waits.
 // PIO0 + DMA read the AD7380-4 without any CPU time. See README.md.
 #include "agt_acq.pio.h"
 #include "capture.h"
 #include "protocol.h"
 #include "pulse.h"
+#include "spi_link.h"
 
 #include <stdio.h>
 #include "hardware/adc.h"
@@ -13,17 +15,19 @@
 #include "hardware/dma.h"
 #include "hardware/pio.h"
 #include "hardware/pwm.h"
+#include "hardware/spi.h"
 #include "hardware/structs/bus_ctrl.h"
 #include "pico/multicore.h"
 #include "pico/stdio/driver.h"
 #include "pico/stdio_usb.h"
 #include "pico/stdlib.h"
 
-#define FW_VERSION "0.1"
+#define FW_VERSION "0.3"
 
 enum {
     PIN_SCLK = 2, PIN_CS = 3, PIN_SDOA = 4, PIN_SDI = 8, PIN_PWR_EN = 9, PIN_REF_EN = 10,
-    PIN_STROBE = 11, PIN_TEST_A = 12, PIN_LEVEL = 22, PIN_VIN = 26, PIN_LED = 28
+    PIN_STROBE = 11, PIN_TEST_A = 12, PIN_SPI_RX = 16, PIN_SPI_CS = 17, PIN_SPI_SCK = 18,
+    PIN_SPI_TX = 19, PIN_DATA_RDY = 20, PIN_LEVEL = 22, PIN_VIN = 26, PIN_LED = 28
 };
 #define VIN_ON_MV   8000u         // start the ADC above this
 #define VIN_OFF_MV  7000u         // stop it below this
@@ -175,7 +179,12 @@ static void read_vin(void) {
 
 // ---------------------------------------------------------------- for protocol.c
 
-void link_write(const void *data, size_t len) { stdio_usb.out_chars(data, (int)len); }
+static void usb_write(const void *data, size_t len) { stdio_usb.out_chars(data, (int)len); }
+static void usb_mark(void) {}
+static bool usb_ready(void) { return true; }
+static link_t usb_link = {.begin = usb_mark, .write = usb_write, .end = usb_mark,
+                          .ready = usb_ready, .packets = false};
+
 bool board_running(void) { return running; }
 
 void board_level(uint32_t mv) {
@@ -207,12 +216,71 @@ int board_info(char *text, size_t size) {
     }
     return snprintf(text, size,
         "fw=%s adc=%s vin_mv=%lu start_errors=%lu starts=%lu rate=%lu spread=%lu "
-        "fifo_overflow=%lu backlog_max=%lu overrun=%d threshold=%lu pre=%lu\n",
+        "fifo_overflow=%lu backlog_max=%lu overrun=%d threshold=%lu pre=%lu mics=%s\n",
         FW_VERSION, running ? "running" : vin_mv < VIN_ON_MV ? "no_9V" : "fault",
         (unsigned long)vin_mv, (unsigned long)start_errors, (unsigned long)starts,
         (unsigned long)rate, (unsigned long)spread, (unsigned long)stall,
         (unsigned long)cap.max_backlog, cap.overrun,
-        (unsigned long)cap.threshold, (unsigned long)cap.pre);
+        (unsigned long)cap.threshold, (unsigned long)cap.pre, capture_map);
+}
+
+// ---------------------------------------------------------------- SPI to the Raspberry Pi
+
+#define SPI_RING_LOG2 12
+static uint8_t spi_ring[1u << SPI_RING_LOG2] __attribute__((aligned(1u << SPI_RING_LOG2)));
+static uint32_t spi_tail;
+static int spi_rx_dma, spi_tx_dma;
+
+static void spi_start(void) {
+    // Peripheral mode needs clk_peri >= 12 x SCLK: 150 MHz allows 12.5 MHz
+    clock_configure_undivided(clk_peri, 0, CLOCKS_CLK_PERI_CTRL_AUXSRC_VALUE_CLKSRC_PLL_SYS,
+                              150 * MHZ);
+    spi_init(spi0, 1 * MHZ);
+    spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);     // mode 3
+    spi_set_slave(spi0, true);
+    for (uint pin = PIN_SPI_RX; pin <= PIN_SPI_TX; pin++) gpio_set_function(pin, GPIO_FUNC_SPI);
+    gpio_pull_up(PIN_SPI_CS);                       // not selected without a Pi
+    gpio_pull_up(PIN_SPI_SCK);
+
+    spi_rx_dma = dma_claim_unused_channel(true);
+    spi_tx_dma = dma_claim_unused_channel(true);
+    dma_channel_config d = dma_channel_get_default_config((uint)spi_rx_dma);
+    channel_config_set_transfer_data_size(&d, DMA_SIZE_8);
+    channel_config_set_read_increment(&d, false);
+    channel_config_set_write_increment(&d, true);
+    channel_config_set_ring(&d, true, SPI_RING_LOG2);
+    channel_config_set_dreq(&d, spi_get_dreq(spi0, false));
+    dma_channel_configure((uint)spi_rx_dma, &d, spi_ring, &spi_get_hw(spi0)->dr,
+                          dma_encode_endless_transfer_count(), true);
+    spi_link_init();
+}
+
+void spi_hw_send(const uint8_t *data, size_t len) {
+    dma_channel_config d = dma_channel_get_default_config((uint)spi_tx_dma);
+    channel_config_set_transfer_data_size(&d, DMA_SIZE_8);
+    channel_config_set_dreq(&d, spi_get_dreq(spi0, true));
+    channel_config_set_read_increment(&d, true);
+    channel_config_set_write_increment(&d, false);
+    dma_channel_configure((uint)spi_tx_dma, &d, &spi_get_hw(spi0)->dr, data, len, true);
+    while (spi_get_hw(spi0)->sr & SPI_SSPSR_TFE_BITS) tight_loop_contents();
+    gpio_put(PIN_DATA_RDY, true);
+}
+
+bool spi_hw_busy(void) {
+    if (dma_channel_is_busy((uint)spi_tx_dma) || !(spi_get_hw(spi0)->sr & SPI_SSPSR_TFE_BITS))
+        return true;
+    gpio_put(PIN_DATA_RDY, false);
+    return false;
+}
+
+static void spi_poll(uint32_t now) {
+    uint32_t head = dma_hw->ch[spi_rx_dma].write_addr - (uint32_t)spi_ring;
+    while (spi_tail != head) {
+        spi_link_rx(spi_ring[spi_tail]);
+        spi_tail = (spi_tail + 1) & ((1u << SPI_RING_LOG2) - 1);
+    }
+    spi_hw_busy();                                  // lowers DATA_RDY when all is read
+    spi_link_poll(now);
 }
 
 // ---------------------------------------------------------------- start
@@ -232,6 +300,7 @@ int main(void) {
     out_pin(PIN_SDI, false);
     out_pin(PIN_STROBE, false);
     out_pin(PIN_LED, false);
+    out_pin(PIN_DATA_RDY, false);
     for (uint k = 0; k < 4; k++) {
         gpio_init(PIN_SDOA + k);
         dma_ch[k] = dma_claim_unused_channel(true);
@@ -259,13 +328,15 @@ int main(void) {
 
     capture_init(&cap);
     protocol_init(&cap);
+    spi_start();
     stdio_usb_init();
 
     uint32_t next_vin = 0;
     while (true) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
         int b = getchar_timeout_us(0);
-        if (b >= 0) { protocol_byte((uint8_t)b, now); continue; }
+        if (b >= 0) { protocol_byte(&usb_link, (uint8_t)b, now); continue; }
+        spi_poll(now);
         protocol_poll(now);
 
         // The supply is only checked when nothing is being captured
