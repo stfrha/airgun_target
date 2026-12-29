@@ -49,8 +49,10 @@ def build():
     for k in (-1, 1):
         s.add(box(k*XI, k*W/2, 0, D, z0, SHELF_Z))
         for y in JOIN_Y:
-            s.add(box(k*88, k*(XI+1), y-5, y+5, BAY_Z0-1, BAY_Z0+12))
+            s.add(box(k*88, k*(XI+1), y-5, y+5, BAY_Z0-1, BAY_Z0+12),
+                  prism("z", [(k*88, y-4.9), (k*(XI+1), y-4.9), (k*(XI+1), y-15)], BAY_Z0-1, BAY_Z0+12))   # 45 deg, no support
         s.add(box(k*88, k*(XI+1), 131, D-WALL, BAY_Z0-1, BAY_Z1+1),
+              prism("z", [(k*88, 131.1), (k*(XI+1), 131.1), (k*(XI+1), 121)], BAY_Z0-1, BAY_Z1+1),       # 45 deg, no support
               # fins: front stop for the power bank, bearings for the brake arm
               prism("x", [(75, SHELF_Z-1), (101, SHELF_Z-1), (101, SHELF_Z+25)],
                     k*FIN_X-2.5, k*FIN_X+2.5))
@@ -83,7 +85,8 @@ def build():
             s.cut(cyl("z", (k*JOIN_X, y), M4_INSERT, z0-E, BAY_Z0+9))
         for z in (BAY_Z0+4.5, BAY_Z1-4.5):
             s.cut(cyl("y", (k*COVER_X, z), M3_INSERT, D-WALL-8, D-WALL+E))
-        s.cut(box(k*CABLE_X[k][0], k*CABLE_X[k][1], *CABLE_Y, z0-E, BAY_Z0+E),
+        s.cut(box(k*CABLE_X[k][0], k*CABLE_X[k][1], CABLE_Y[0], D+E, z0-E, BAY_Z0+E),     # open to the rear: the tray slides
+                                                                  # out over cables that are still plugged in
               box(k*45, k*71, 105, 109, BAY_Z1-E, SHELF_Z+E),           # strap slots
               box(k*45, k*71, 138, 142, BAY_Z1-E, SHELF_Z+E))
     for k in (-1, 1):
@@ -93,13 +96,18 @@ def build():
     # Cover sensor compartment, right of the paper channel (see HALL_* in agt_common.py)
     bw, bh, bt = HALL_BOARD
     yb = WALL + HALL_GAP                                        # board's chip-side face
-    s.add(box(DIVIDER_X, DIVIDER_X+2, WALL-E, PART_Y+E, BAY_Z0-E, BAY_Z1+E))    # keeps the cable loop off the paper
-    for k in (-1, 1):                                           # rails: the board drops in from above
-        s.add(box(HALL_X+k*(bw/2-1.0), HALL_X+k*(bw/2+2.5), WALL-E, yb+bt+2.0, BAY_Z0-E, BAY_Z0+bh+2))
-    s.cut(box(HALL_X-bw/2-0.4, HALL_X+bw/2+0.4, yb-0.1, yb+bt+0.3, BAY_Z0+0.5, BAY_Z0+bh+2+E),   # board grooves
-          box(HALL_X-bw/2+1.0, HALL_X+bw/2-1.0, WALL+0.01, yb, BAY_Z0+0.5, BAY_Z0+bh+2+E),          # room for the chip
+    # Dividers on both sides of the paper channel: keep the cable loop (right) and dust off, and carry the wall behind
+    # the paper when the module is printed face down
+    s.add(*[box(k*DIVIDER_X, k*(DIVIDER_X+2), WALL-E, PART_Y+E, BAY_Z0-E, BAY_Z1+E) for k in (-1, 1)])
+    for k in (-1, 1):                                           # rails up to the shelf: the board slides down through HALL_SLOT
+        s.add(box(HALL_X+k*(bw/2-1.0), HALL_X+k*(bw/2+2.5), WALL-E, yb+bt+2.0, BAY_Z0-E, BAY_Z1+E))
+    s.cut(box(HALL_X-bw/2-0.4, HALL_X+bw/2+0.4, yb-0.1, yb+bt+0.3, BAY_Z0+0.5, SHELF_Z+E),       # board grooves
+          box(HALL_X-bw/2+1.0, HALL_X+bw/2-1.0, WALL+0.01, yb, BAY_Z0+0.5, SHELF_Z+E),              # room for the chip
+          box(HALL_X-bw/2-0.4, HALL_X+bw/2+0.4, *HALL_SLOT, BAY_Z1-0.01, SHELF_Z+E),            # slot in the shelf
           cyl("y", (HALL_X, HALL_Z), MAGNET_D, -E, MAGNET_POCKET),                              # magnet pocket
-          box(*PART_OPEN, PART_Y-E, PART_Y+WALL+E, BAY_Z0+0.5, BAY_Z1-3))                         # cable loop passes here
+          *[box(k*PART_OPEN[0], k*XI, PART_Y-E, PART_Y+WALL+E, BAY_Z0, BAY_Z1) for k in (-1, 1)])
+    # open all the way to side wall, floor and shelf: a rim round the opening had a corner hanging in free air when
+    # printed face down (v45 test piece, 2026-12-28). What is left (|x| 52-63) is a straight bridge, held at both ends
     for k in (-1, 1):                                           # lips that hold the tray's front edge down
         s.add(box(k*44, k*62, PART_Y+WALL-1, PART_Y+WALL+3.2, BAY_Z0+TRAY_T+0.2, BAY_Z0+TRAY_T+3.2))
     s.cut(*upright_chamfers(z0, SHELF_Z))
@@ -110,8 +118,9 @@ def build():
 
     # Tray: both boards are screwed on outside the box, then it slides in from behind
     total = ACQ[0] + BOARD_GAP + CTRL_X[1]-CTRL_X[0]
-    ty0, ty1 = PART_Y+WALL+0.3, 135.0
+    ty0, ty1 = PART_Y+WALL+0.3, TRAY_Y1
     t = Solid("tray", box(-87.5, 87.5, ty0, ty1, BAY_Z0+0.2, BAY_Z0+TRAY_T))
+    t.add(box(TRAY_TAB[0], TRAY_TAB[1], ty1-1, TRAY_TAB[2], BAY_Z0+0.2, BAY_Z0+TRAY_T))     # under the rear posts
     top = BAY_Z0+TRAY_T+STANDOFF
     cx, cy = -total/2+ACQ[0]/2, 84.0
     holes = [(cx+a*ACQ[2]/2, cy+b*ACQ[3]/2) for a in (-1, 1) for b in (-1, 1)] + CTRL_HOLES
@@ -131,6 +140,8 @@ def build():
               box(k*30, k*34, ty1-4, D-WALL+1, BAY_Z0+TRAY_T+0.2, BAY_Z0+8))  # ... and over its rear edge
         for z in (BAY_Z0+4.5, BAY_Z1-4.5):
             c.cut(cyl("y", (k*COVER_X, z), M3_HOLE, D-WALL-E, D+E))
+    for k in (-1, 1):                                           # tongues that close the cable slots in the floor
+        c.add(box(k*(CABLE_X[k][0]+0.3), k*(CABLE_X[k][1]-0.3), D-WALL+0.2, D, BAY_Z0-TOP_FLOOR+0.3, BAY_Z0+1))
     zu = BAY_Z0+TRAY_T+STANDOFF+PCB_T+USB_H
     zm, af, pitch = (BAY_Z0+BAY_Z1)/2, 7.0, 8.8                 # honeycomb vents round the logo
     grooves, free = logo(BAY_LOGO, zm)
@@ -145,9 +156,10 @@ def build():
     uw, uh = USB_HOLE                                           # USB-C plug goes through here
     c.cut(prism("y", hull(circle((USB_X-(uw-uh)/2, zu), uh), circle((USB_X+(uw-uh)/2, zu), uh)), D-WALL-E, D+E))
     # Knock-out for a spark-unit connector, mirrored from the USB opening: 0.6 mm skin left on the outside
-    # M8 socket (Same Sky CDM803): D-shaped cut-out, flat at the bottom so the socket is keyed
+    # M8 socket (Same Sky CDM803): flats at the top and bottom, across the line between pins 1 and 3
     d, f = SPARK_CUT
-    pts = [p for p in circle((-USB_X, zm), d, 64) if p[1] >= zm-(f-d/2)]   # mid-height: the mic plugs are below
+    a = math.asin(f/d)                                          # half the opening angle of each round side
+    pts = [(-USB_X+k*d/2*math.cos(a*i/16), zm+k*d/2*math.sin(a*i/16)) for k in (1, -1) for i in range(-16, 17)]
     c.cut(prism("y", pts, D-WALL-E, D-SPARK_SKIN))
     for g in grooves:
         me = g.ob.data.copy(); old = g.ob.data

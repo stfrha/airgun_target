@@ -20,8 +20,8 @@ def paper_points(roll_d):
     return [top, (PAPER_Y, GUIDE_Z), (PAPER_Y, -GUIDE_Z)] + arc + [(NIP_Y, EX_TOP+5), (EX_Y+3.5-BOT_Z+EX_TOP, EX_TOP), (EX_Y+3.5-5, BOT_Z-5), (2, BOT_Z-14), (0, BOT_Z-45)]
 
 def control_outline():
-    (x0, x1), (y0, y1), (nx, ny) = CTRL_X, CTRL_Y, CTRL_NOTCH
-    return [(x0, y0), (x1, y0), (x1, y1), (nx, y1), (nx, ny), (x0, ny)]
+    x, y = CTRL_X[1]-CTRL_X[0], CTRL_Y[1]-CTRL_Y[0]
+    return [ctl(*p) for p in [(0, 0), (x, 0), (x, y)] + CTRL_CUT[::-1]]
 
 def control_dxf(path):
     """Board outline, holes and connector positions, seen from above, in mm. The shooter is at
@@ -61,24 +61,112 @@ def cable(name, pts, d):
     return me
 
 def cable_runs():
-    """Mic cables to the left slot (acquisition board), motor cable to the right slot."""
+    """Mic cables to the left slot and along the left wall to J1-J4 on the acquisition board; motor and
+    temperature cable to the right slot and the control board; Hall and spark cable inside the bay.
+    Which mic goes to which connector follows from the order in the slot; the software maps the channels."""
     t = MIC_POS + (-C_CABLE/math.sqrt(2) if MIC_INSERT == "C" else 0)
     y0 = POCKET_Y + POCKET_L + 14.5
     cx, cz, rz, rx = (BM_X+BM_FL+XI-3.6)/2, (BM_Z+BM_FL+CORE_H-PLATE-1.6)/2, sum(RB_Z)/2, RB_X+2.6
+    zt = BOARD_TOP
     def start(a, b, x, y):                                      # mic, beam to the rear, into the frame
         return [(a*t, y0, b*t), (a*t, y0+7, b*t), (a*rx, y0+24, b*rz), (a*rx, 126, b*rz), (a*x, y, b*rz)]
-    def up(x, y, z):
-        return [(x, y, z), (x, y, BAY_Z0+16), (x, 130, BAY_Z0+16)]
+    def up(n, x, y, z, h, lane=None):
+        """Up through the slot at (x, y) from height z to h above the boards, then to connector Jn."""
+        jx, jy = acq(*MIC_J[n]); top = [(jx, jy, zt+13.4), (jx, jy, zt+PH_TOP)]
+        p = [(x, y, z), (x, y, zt+h)]
+        if lane is None:
+            return p + [(x, jy+3, zt+h)] + top
+        lx, lh = lane
+        return p + [(x, 131, zt+h), (lx, 118, zt+lh), (lx, jy, zt+lh), (lx+3, jy, zt+13.4)] + top
+    hx, hy = ctl(*MOTOR_J); tx, ty = ctl(*TEMP_J); lx, ly = ctl(*HALL_J)
+    px, py = acq(*SPARK_J); sx = -USB_X-SPARK_AT[0]+6.3; sz = SPARK_Z0+16.4
+    fy, fz = TEMP_YZ
     return (
-        ("mic UL", start(-1, 1, cx+2.6, 141.5) + [(-cx-2.6, 141.5, cz+1.5)] + up(-82, 141.5, cz+1.5), 2.6),
-        ("mic UR", start(1, 1, cx-2, 138.5) + [(cx-2, 138.5, cz+2.8)] + up(-58, 138.5, cz+2.8), 2.6),
-        ("mic LL", start(-1, -1, cx-0.3, 138.5) + [(-cx+0.3, 138.5, cz)] + up(-74, 138.5, cz), 2.6),
-        ("mic LR", start(1, -1, cx-2.9, 138.5) + [(cx-2.9, 138.5, -cz-2), (-cx+3, 138.5, -cz-2), (-cx+3, 138.5, cz-3.4)]
-                  + up(-66, 138.5, cz-3.4), 2.6),
+        ("mic UL (J2)", start(-1, 1, cx+2.6, 141.5) + [(-cx-2.6, 141.5, cz+1.5)]
+                        + up(2, -83.5, 141.5, cz+1.5, 12.4, (-93.6, 9.9)), 2.6),
+        ("mic UR (J3)", start(1, 1, cx-2, 138.5) + [(cx-2, 138.5, cz+2.8)]
+                        + up(3, -80.3, 138.5, cz+2.8, 8.9, (-90.0, 8.9)), 2.6),
+        ("mic LL (J1)", start(-1, -1, cx-0.3, 138.5) + [(-cx+0.3, 138.5, cz)]
+                        + up(1, -83.5, 138.5, cz, 5.4, (-93.6, 5.4)), 2.6),
+        ("mic LR (J4)", start(1, -1, cx-2.9, 138.5) + [(cx-2.9, 138.5, -cz-2), (-cx+3, 138.5, -cz-2), (-cx+3, 138.5, cz-3.4)]
+                        + up(4, -80.3, 141.5, cz-3.4, 12.4), 2.6),
         ("motor", [(90, ROLLER_Y+MOTOR_D/2+MOTOR_BOX_H+1, ROLLER_Z), (90, 62, ROLLER_Z), (76, 128, -137), (72, 139.8, -118),
-                   (72, 139.8, -cz-1), (cx+2.2, 141.8, -cz+3), (cx+2.2, 141.8, cz-2), (45, 139.4, cz-1.6)]
-                  + [(45, 139.4, BAY_Z0+16), (45, 133, BAY_Z0+16)], 3.5),
+                   (72, 139.8, -cz-1), (cx+2.2, 141.8, -cz+3), (cx+2.2, 141.8, cz-2), (45, 141.2, cz-1.6),
+                   (45, 141.2, zt+11), (hx, 124, zt+11), (hx, hy, zt+11), (hx, hy, zt+PH_TOP)], 3.5),
+        ("temperature", [(TEMP_END, fy, fz), (-42, fy, fz), (-39, 148.5, fz), (-37, 148.5, 97.4), (-28.5, 139.1, 97.9),
+                         (30, 139.1, 97.9), (36, 140.9, 99.5), (36, 140.9, zt+16), (36, 119, zt+16), (tx, 113, zt+16),
+                         (tx, ty, zt+14), (tx, ty, zt+PH_TOP)], 4.0),
+        ("hall", [(HALL_X, WALL+HALL_GAP+HALL_BOARD[2]+1.6, HALL_Z), (82, 16, HALL_Z), (82, 34, zt+11), (lx, ly, zt+11),
+                  (lx, ly, zt+PH_TOP)], 2.5),
+        ("spark", [(px, py, zt+PH_TOP), (px, py, zt+17), (-52, py, zt+17), (sx, 116, sz), (sx, SPARK_Y-PH_TOP, sz)], 2.6),
     )
+
+# ---------------------------------------------------------------- electronics, from the board files
+# Acquisition board rev2 and control board rev1, positions read from the EasyEDA layouts (2026-12-27).
+# Heights are typical values for the parts, not measured.
+BOARD_TOP = BAY_Z0 + TRAY_T + STANDOFF + PCB_T
+PH_TOP = 8.0                                    # JST PH header with its plug, straight up
+MIC_J = {1: (11.2, -5.0), 2: (34.7, -5.0), 3: (58.2, -5.0), 4: (79.9, -5.1)}
+SPARK_J, MOTOR_J, TEMP_J, HALL_J = (33.5, -83.7), (25.9, 30.5), (66.3, 53.3), (66.3, 19.2)
+SPARK_Y = D - WALL - SPARK_BACK - PCB_T         # inner face of the spark board
+SPARK_Z0 = (BAY_Z0+BAY_Z1)/2 - SPARK_AT[1]
+TEMP_END = TEMP_FINS[1] + 6                     # cable end of the probe, to the right
+RIBBON = [(12.0, 11.5), (14, 13), (14, 22.4), (-42, 22.4), (-44, 24.4), (-44, 27.4), (-42, 29.4), (16.2, 29.4), (16.2, 13), (18.0, 11.5)]
+
+def electronics(ref):
+    green, black, white, steel = (.1, .45, .2, 1), (.05, .05, .05, 1), (.9, .88, .8, 1), (.75, .75, .8, 1)
+    zt = BOARD_TOP
+    def block(name, c, dx, dy, z0, z1, color=black):
+        ref("el_"+name, box(c[0]-dx/2, c[0]+dx/2, c[1]-dy/2, c[1]+dy/2, zt+z0, zt+z1), color)
+    for n, p in MIC_J.items():
+        block("J%d" % n, acq(*p), 4.8, 6.0, .02, PH_TOP, white)
+    for n, x in enumerate((19.6, 42.9, 66.9, 88.0)):
+        block("testpins%d" % n, acq(x, -5), 2.5, 5.0, .02, 8.5)
+    block("spark_plug_acq", acq(*SPARK_J), 4.8, 10.0, .02, PH_TOP, white)
+    block("terminal", acq(7.6, -85.6), 7.8, 10.7, .02, 12, (.1, .5, .2, 1))
+    block("tvs_acq", acq(14.5, -91.0), 7, 3.0, .02, 5)
+    # Pico 2 on sockets, USB toward the rear
+    for y in (-70.2, -88.0):
+        block("pico_socket", acq(66.55, y), 2.5, 51, .02, 8.5)
+    block("pico", acq(66.55, -79.1), 21, 51, 11.0, 12.0, green)
+    block("pico_usb", acq(90.7, -79.1), 8, 5.6, 12.02, 15.0, steel)
+    # Link: shrouded header with the ribbon's plug, 15 mm in all (estimate), and the 150 mm ribbon folded over the Pico
+    for n, c in (("acq", acq(50, -95)), ("ctrl", ctl(5, 50))):
+        block("link_"+n, c, 8.8, 33.2, .02, 9)
+        block("link_plug_"+n, c, 6.0, 30.5, 9.02, 15)
+    pts = [(x, zt+h) for x, h in RIBBON]
+    y = (acq(50, -95)[1]+ctl(5, 50)[1])/2
+    for n, (p, q) in enumerate(zip(pts, pts[1:])):
+        ref("ribbon", prism("y", bar(p, q, 0.9), y-16.2, y+16.2), (.55, .55, .6, 1))
+    print("\nRibbon as drawn: %.0f mm" % sum(math.dist(p, q) for p, q in zip(pts, pts[1:])))
+    # Pi Zero 2 W on a 2 x 20 socket
+    block("pi_socket", ctl(58.3, 32.75), 5.0, 51, .02, 8.5)
+    block("pi", ctl(46.9, 32.7), 30, 65, 11.0, 12.4, green)
+    block("pi_parts", ctl(45.0, 32.7), 24, 62, 12.42, 15.8, steel)
+    for x, y in ((35.4, 3.7), (35.4, 61.7)):
+        ref("el_pi_standoff", cyl("z", ctl(x, y), 5, zt+.02, zt+10.98), white)
+    block("motor_plug", ctl(*MOTOR_J), 10, 4.8, .02, PH_TOP, white)
+    for n, p in (("temp", TEMP_J), ("hall", HALL_J)):
+        block(n+"_plug", ctl(*p), 4.8, 8.0, .02, PH_TOP, white)
+    for n, (x, y, dx, dy, h) in enumerate(((35.6, 94.4, 2.5, 5, 8.5), (40.1, 87.2, 5, 2.5, 8.5), (9.0, 72.0, 2.5, 5, 8.5),
+            (5.0, 28.6, 5, 2.5, 8.5), (10.5, 3.2, 5, 2.5, 8.5), (28.8, 3.2, 5, 2.5, 8.5), (20.3, 3.3, 10, 5, 10),
+            (22.3, 76.3, 10.5, 10.5, 5), (5.2, 17.7, 6.5, 6.5, 12), (54.0, 82.0, 4, 8, 5))):
+        block("ctrl_part%d" % n, ctl(x, y), dx, dy, .02, h)
+    zu, zl = zt+USB_H, zt+LED_H
+    ref("el_usb_socket", box(USB_X-4.47, USB_X+4.47, USB_FACE-6.8, USB_FACE, zu-1.55, zu+1.6), steel)
+    L = Solid("REF_el_led", box(LED_TIP-7, LED_TIP-2, LED_Y-2.5, LED_Y+2.5, zt+.02, zl+2.5))
+    L.add(cyl("x", (LED_Y, zl), 3, LED_TIP-3, LED_TIP)); L.done("reference", None, (.2, .9, .3, 1))
+    # Hall sensor board in its rails, spark socket board on the bay cover, temperature probe in its fins
+    bw, bh, bt = HALL_BOARD; yb = WALL+HALL_GAP
+    ref("el_hall_board", box(HALL_X-bw/2, HALL_X+bw/2, yb, yb+bt, BAY_Z0+.55, BAY_Z0+.55+bh), green)
+    x, (w, h) = -USB_X-SPARK_AT[0], SPARK_BOARD
+    ref("fix_spark_board", box(x, x+w, SPARK_Y, SPARK_Y+PCB_T, SPARK_Z0, SPARK_Z0+h), green)
+    ref("fix_spark_plug", box(x+6.3-5, x+6.3+5, SPARK_Y-PH_TOP, SPARK_Y-.02, SPARK_Z0+16.4-2.4, SPARK_Z0+16.4+2.4), white)
+    m8 = (-USB_X, SPARK_Z0+SPARK_AT[1])
+    ref("fix_spark_nut", prism("y", hexagon(m8, 10), D-WALL-2.0, D-WALL-.02), steel)
+    ref("fix_spark_body", cyl("y", m8, 7.0, D-8, D-WALL-2.02), steel)
+    ref("fix_spark_pins", cyl("y", m8, 5.0, SPARK_Y+PCB_T+.02, D-8.02), steel)
+    ref("fix_temp_probe", cyl("x", TEMP_YZ, 6, TEMP_END-40, TEMP_END), steel)
 
 def stiffness(S):
     """N mm per radian, from the wire size. Estimate."""
@@ -166,20 +254,19 @@ def build():
     ref("pivot_rod_pinch", cyl("x", (PIVOT_Y, PIVOT_Z), PIVOT_D, -CHEEK_X1, CHEEK_X1))
     ref("pivot_rod_brake", cyl("x", (BRAKE_Y, BRAKE_Z), PIVOT_D, -43, 43))
     zb = BAY_Z0+TRAY_T+STANDOFF
-    x = -(ACQ[0]+BOARD_GAP+CTRL_X[1]-CTRL_X[0])/2
-    green, parts = (.1, .45, .2, 1), (.3, .55, .4, 1)
-    ref("board_acquisition", box(x, x+ACQ[0], 34, 134, zb, zb+PCB_T), green)
-    ref("parts_acquisition", box(x+5, x+95, 40, 128, zb+PCB_T, zb+28), parts)
-    b = Solid("REF_board_control", prism("z", control_outline(), zb, zb+PCB_T))
+    green = (.1, .45, .2, 1)
+    A = Solid("REF_el_board_acquisition", box(ACQ_X0, ACQ_X0+ACQ[0], ACQ_Y0, ACQ_Y0+ACQ[1], zb, zb+PCB_T))
+    for u in (4, 96):
+        for v in (-4, -96):
+            A.cut(cyl("z", acq(u, v), 3.2, zb-1, zb+3))
+    A.done("reference", None, green)
+    b = Solid("REF_el_board_control", prism("z", control_outline(), zb, zb+PCB_T))
     for h in CTRL_HOLES:
         b.cut(cyl("z", h, 3.2, zb-1, zb+3))
     b.done("reference", None, green)
-    ref("parts_control", box(25, 78, 50, 108, zb+PCB_T, zb+26), parts)
+    electronics(ref)
     zu, zl = zb+PCB_T+USB_H, zb+PCB_T+LED_H
-    ref("usb_socket", box(USB_X-4.5, USB_X+4.5, USB_FACE-7.4, USB_FACE, zu-1.55, zu+1.6), steel)
     ref("usb_plug", prism("y", hull(circle((USB_X-2.9, zu), 6.5), circle((USB_X+2.9, zu), 6.5)), USB_FACE+.2, USB_FACE+22), grey)
-    L = Solid("REF_led", box(LED_TIP-7, LED_TIP-2, LED_Y-2.5, LED_Y+2.5, zb+PCB_T+.02, zl+2.5))
-    L.add(cyl("x", (LED_Y, zl), 3, LED_TIP-3, LED_TIP)); L.done("reference", None, (.2, .9, .3, 1))
     ref("light_pipe", cyl("x", (LED_Y, zl), 5, LED_TIP+.5, W/2), (.6, 1, .7, 1))
     ref("power_bank", box(-75, 75, 106, 134, SHELF_Z, SHELF_Z+72), grey)
     CABLES.clear()
@@ -236,9 +323,9 @@ def mic_table():
               % (n, x, z, y, y-PAPER_Y))
 
 def cable_table():
-    print("\nCable lengths along the drawn routes (add about 50 mm for slack and the connector):")
+    print("\nCable lengths along the drawn routes, connector to connector, WITHOUT slack. Mic, motor and temperature:\nadd about 100 mm so the tray can slide out before they are unplugged:")
     for n, L in CABLES.items():
-        print("  %-7s %4.0f mm" % (n, L))
+        print("  %-12s %4.0f mm" % (n, L))
 
 def plate_table():
     cx, cy, ct = CP

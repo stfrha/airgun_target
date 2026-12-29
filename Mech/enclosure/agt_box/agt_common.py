@@ -21,7 +21,8 @@ CH_TOP, CH_LOW = 2.6, 5.0               # long side edges at the top, side and r
 BAY_LOGO = "slice"                       # logo on the bay cover: "slice" (chosen), "lines", "sight" or "waves"
 SIDE_LOGO = (70.0, 137.0)                # logo on the right side of the top module: Y, Z of the target centre
 SPARK_SKIN = 0.6                         # knock-out for the spark connector in the bay cover: skin left
-SPARK_CUT = (8.15, 7.1)                  # M8 socket CDM803: cut-out diameter, flat to far side (panel <= 4 mm)
+SPARK_CUT = (8.3, 7.3)                   # M8 socket CDM803: diameter, between the TWO flats (datasheet 8.1 and 7.1 +0.1;
+                                         # 0.1-0.2 added, since 8.2 was a hard press on an 8 mm rod in the test gauge)
 COVER_X = 91.5                          # bay cover screws
 SHEET_OVER, SHEET_R = 8.0, 12.0         # aluminium sheet: past the box on each side, corner radius
 CORE_H = 110.0       # core reaches from Z = -CORE_H to +CORE_H
@@ -44,6 +45,7 @@ HALL_X, HALL_Z = 70.0, 121.0            # sensor (chip centre) X, Z
 HALL_BOARD = (12.0, 16.0, 1.6)          # tab board: width (X), height (Z), thickness
 HALL_GAP = 1.4                          # chip side of the board -> back of the front wall (SC-59 is 1.1 high)
 MAGNET_D, MAGNET_POCKET = 10.0, 1.5     # pocket in the wall's front face for an 8 x 2 mm magnet on the sheet
+HALL_SLOT = (3.2, 11.0)                 # slot in the shelf above the rails (Y): the tab, with its cable, goes in here
 PART_OPEN = (63.0, 88.0)                # X range opened in the partition (right side) for the cable loop
 DIVIDER_X = 50.0                        # wall between the paper channel and the sensor compartment
 FOAM_TOP_Z = 145.0   # strip on the front wall; the roll arms carry the top of the sheet
@@ -156,18 +158,32 @@ LED_D = 5.2          # 5 mm clear rod as light pipe, from the LED on the control
 TRAY_T = 3.0
 STANDOFF = 6.0
 ACQ = (100.0, 100.0, 92.0, 92.0)   # board X, Y, hole spacing X, Y
-# Control board (not designed yet): rear edge at the bay cover, right edge at the side wall.
+ACQ_X0, ACQ_Y0 = -86.5, 34.0        # corner of the acquisition board. Turned a quarter: the mic connectors sit along
+                                    # the left side wall, the link header and the Pico toward the control board
+# Control board (agt_ctrl rev1): rear edge at the bay cover, right edge at the side wall.
 CTRL_X, CTRL_Y = (16.5, 86.5), (41.0, 141.0)        # outline
-CTRL_NOTCH = (50.0, 131.0)                          # rear left corner cut away: X up to, Y from
+CTRL_CUT = [(0, 78), (15, 78), (15, 86), (33, 86), (33, 100)]   # rear left corner sawn off (board coordinates)
 CTRL_HOLES = [(20.5, 45.0), (82.5, 45.0), (20.5, 113.0), (82.5, 113.0)]      # M3
-CTRL_REST = [(60.0, 129.5), (78.0, 129.5)]          # posts without screws, take the USB force
+CTRL_REST = [(58.5, 135.0), (79.5, 135.0)]          # posts without screws, take the USB force: board (42, 94), (63, 94)
+TRAY_Y1, TRAY_TAB = 135.0, (54.0, 84.0, 139.2)      # rear edge of the tray; tab under the posts: X from, X to, Y to
 PCB_T = 1.6
-USB_X, USB_H = 69.0, 1.6            # [M] USB-C centre: X, height above the board top
+USB_X, USB_H = 69.0, 1.6            # USB-C centre: X, height above the board top (TYPE-C-31-M-17, 3.16 mm high)
 USB_FACE = 142.0                    # [M] front of the connector, 1 mm past the board edge
 USB_HOLE = (13.4, 7.6)              # opening for the plug's plastic body (standard max 12.35 x 6.5)
 LED_Y, LED_H = 124.0, 4.5           # [M] LED axis: Y, height above the board top
 LED_TIP = 87.3                      # LED front, 0.8 mm past the board edge (the corner post starts at 88)
 BOARD_GAP = 3.0
+SPARK_BOARD = (13.0, 20.0)          # spark socket board: width, height; hangs on the M8 socket, plug (H7) upwards
+SPARK_AT = (5.9, 4.7)               # socket centre from its left (seen from inside) and lower edge
+SPARK_BACK = 8.0                    # inside of the bay cover -> board: 8 mm body - 3 mm cover + 3 mm pin shoulder
+
+def acq(x, y):
+    """Point on the acquisition board as EasyEDA shows it (mm, y negative down) -> box X, Y."""
+    return (ACQ_X0 - y, ACQ_Y0 + x)
+
+def ctl(x, y):
+    """Point on the control board (mm from its front left corner) -> box X, Y."""
+    return (CTRL_X[0] + x, CTRL_Y[0] + y)
 
 # ---------------------------------------------------------------- bottom module
 BOT_Z = -180.0

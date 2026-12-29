@@ -70,6 +70,16 @@ if "core" in PARTS and REFERENCE:
     print("\nSound paths hit -> mic: %d checked, %d blocked" % (n, len(blocked)))
     for b in blocked[:10]:
         print("  hit x %d y %d (depth %.1f) to mic %+d %+d" % b)
+if REFERENCE and {"core", "top"} <= set(PARTS):
+    n, hits = K.collisions()
+    print("\nCollisions in the bay: %d parts checked, %d found" % (n, len(hits)))
+    for a, b, v in hits:
+        print("  %-28s %-28s %6.1f mm3" % (a, b, v))
+    print("Hall sensor board in from above: %.1f mm3 in the way" % K.hall_in())
+    hits = K.tray_out()
+    print("Tray sliding out with the boards: %d collisions" % len(hits))
+    for a, v in hits:
+        print("  %-28s %6.1f mm3" % (a, v))
 if REFERENCE:
     if EXPORT:
         R.control_dxf(os.path.join(HERE, "control_board_outline.dxf"))

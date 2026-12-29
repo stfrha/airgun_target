@@ -1,6 +1,6 @@
 # AGT target box - Blender scripts
 
-Run `build_all.py` (Blender 4.5 or newer tested): Scripting tab, Open, Run Script.
+Run `build_all.py` (Blender 4.5 or newer): Scripting tab, Open, Run Script.
 Keep all files in one folder. Output: the collection "AGT box" and one STL per part in `stl/`.
 The report (sizes, checks, drilling table for the aluminium sheet) is printed to the system
 console, so start Blender from a terminal to see it. For the part colours: Solid view,
@@ -10,11 +10,35 @@ All dimensions are in `agt_common.py`. Those marked [M] are not measured yet.
 Edit, save, run `build_all.py` again. Set `PARTS = ("core",)` to build one module.
 Objects in "AGT box" are replaced on every run; do manual edits on a copy outside it.
 
+## v42 (2026-12-27): electronics bay with the real boards
+Acquisition board rev2 (turned a quarter, mics along the left wall) and control board rev1 from the EasyEDA files.
+Changed printed parts: tray (rear posts moved, tab under them), top (cable slots open to the rear) and
+bay_cover (tongues in those slots). Core and bottom are unchanged. New in the report: collisions between boards,
+plugs, cables and printed parts, and whether the tray slides out.
+
+## v43 (2026-12-27): M8 spark socket from the CDM803 datasheet
+Changed printed part: bay_cover only (cut-out with two flats). The spark board sits 8 mm inside the cover.
+Assembly: open the knock-out, put the socket in from OUTSIDE, tighten the nut from inside, and only THEN solder the
+spark board on (H7 upwards). With the board soldered on first, the nut can not be fitted.
+
+## v44 (2026-12-27): Hall sensor tab goes in from above
+Changed printed part: top only. Slot in the shelf above the rails, right side, just behind the front wall. Feed the cable
+down the slot plug first and out through the opening into the bay, then slide the tab down the rails, sensor side toward
+the front. Put a piece of tape over the slot: it keeps the tab down and dust out.
+
+## v45 (2026-12-27): top module prints with support in one place only
+Changed printed part: top only. 45 degree ramps under the M4 blocks and the rear corner posts; a divider and an opening
+on the left too, like on the right. Only the wall behind the paper channel still needs support.
+
+## v46 (2026-12-28): no free corner over the partition openings
+Changed printed part: top only. The two openings in the wall behind the paper now reach the side wall, the floor and the
+shelf. In v45 the narrow rim round each had one corner in free air when printed face down, and a few strands fell there.
+
 ## Printing (the STLs are already turned)
 | Part | Qty | Orientation | Supports |
 |---|---|---|---|
 | core | 1 | front face down | under the four mic pockets |
-| top | 1 | front face down | check the small rear corner blocks |
+| top | 1 | front face down | ONLY in the paper channel (the middle 100 mm, open at both ends); block them everywhere else |
 | roll_arm | 2 | flat | none |
 | bay_cover, motor_cover | 1 each | outside face down | none |
 | bottom | 1 | floor down | none expected |
@@ -84,13 +108,17 @@ Standing and lying inserts share one size, so note the best size for each.
 - Motor cover: last, four M3 x 8 screws into heat-set inserts in the right side wall. Take it off to
   reach the two motor screws.
 - Cables: lay each mic cable in the beam behind its mic, through the opening into the frame round
-  the rear, and press it in past the tabs. All four go to the slot at the top LEFT (acquisition
-  board); lower right goes along the bottom. The motor cable comes up on the RIGHT (control board).
+  the rear, and press it in past the tabs. All four go to the slot at the top LEFT, then forward along
+  the left wall to J1-J4 on the acquisition board; lower right goes along the bottom. The motor and
+  temperature cables come up on the RIGHT (control board). The build report lists the route lengths:
+  add about 100 mm to each, so the tray can slide out while they are plugged in.
+- Temperature probe: push it in from the right, so its cable end points right. The cable goes over the
+  edge of the frame into the top channel and to the right slot.
   Put the connectors through the slots first, they do not fit past the tabs.
 - Pivot rods go in through the small holes in the left side wall.
 - Power: the USB-C connector sits on the control board and comes out through the bay cover. Fit the
   bay cover AFTER the tray. To get at the boards: unplug the USB, take out the four cover screws,
-  unplug mic and motor cables, slide the tray out.
+  unplug the spark cable, slide the tray out about 100 mm, then unplug mic, motor and temperature cables.
 - Tray: the front edge goes in under two lips on the front wall, the fingers on the bay cover hold
   the rear edge down. Put thin foam tape (about 0.5 mm) under the fingers if anything rattles.
 - Status LED: right-angle 3 mm LED on the right edge of the control board. Glue a piece of 5 mm clear
