@@ -1,0 +1,43 @@
+; AGT Acquisition Board rev2: AD7380-4 at 150 MHz PIO clock, and the test pulses.
+; Side-set: bit 0 = SCLK (GP2), bit 1 = CS (GP3). The ADC changes SDO when SCLK
+; rises. "in" runs 2 cycles later and the input delay is 2 clocks, so it reads the
+; bit from before that edge. This is right ONLY at clock divider 1.
+
+.program adc_cmd
+.side_set 2
+; out = SDI (GP8), in = SDOA (GP4). One 16-bit register command per frame.
+.wrap_target
+    pull block      side 0b10
+    set x, 15       side 0b00 [7]
+bitloop:
+    out pins, 1     side 0b01 [1]
+    in pins, 1      side 0b00
+    jmp x-- bitloop side 0b00 [1]
+    push block      side 0b10 [7]
+.wrap
+
+.program adc_stream
+.side_set 2
+; Four state machines in step, one per SDO line. 120 cycles = 1.25 MS/s.
+.wrap_target
+    set y, 28       side 0b00           ; CS falls: all four channels sampled
+convert:
+    jmp y-- convert side 0b00           ; SCLK quiet during the 190 ns conversion
+    set x, 15       side 0b00
+bitloop:
+    nop             side 0b01 [1]
+    in pins, 1      side 0b00
+    jmp x-- bitloop side 0b00 [1]
+    set y, 7        side 0b10
+cshigh:
+    jmp y-- cshigh  side 0b10
+.wrap
+
+.program test_pulse
+; out = TEST_A..D (GP12..15). See pulse.h for the words.
+.wrap_target
+    out pins, 4
+    out x, 28
+hold:
+    jmp x-- hold
+.wrap
