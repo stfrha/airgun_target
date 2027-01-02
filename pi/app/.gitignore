@@ -1,0 +1,4 @@
+__pycache__/
+*.db*
+web/airgun.json
+web/pyodide/
