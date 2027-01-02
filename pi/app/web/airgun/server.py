@@ -60,8 +60,16 @@ def main():
     p.add_argument("--port", type=int, default=8080)
     p.add_argument("--dev", action="store_true", help="simulated shots and SQL page")
     a = p.parse_args()
+    try:
+        server = ThreadingHTTPServer(("", a.port), make_handler(App(a.db, a.dev)))
+    except OSError as e:
+        raise SystemExit(f"Cannot use port {a.port} ({e}).\n"
+                         f"Another program may have it. Try --port {a.port + 10}")
     print(f"http://localhost:{a.port}")
-    ThreadingHTTPServer(("", a.port), make_handler(App(a.db, a.dev))).serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":
